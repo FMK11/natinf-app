@@ -14,18 +14,18 @@ export function ContactPage() {
     </div>
   );
   return (
-    <div className="mx-auto max-w-md space-y-6">
+    <div className="mx-auto max-w-md space-y-8 sm:pt-6">
       <div className="space-y-2">
         <h1>Contact</h1>
-        <p className="text-sm text-muted-foreground">Pour une question ou une demande sur vos données. Aucun conseil juridique n'est donné.</p>
+        <p className="text-muted-foreground">Pour une question ou une demande sur vos données. Aucun conseil juridique n'est donné.</p>
       </div>
-      <Formulaire envoi="Envoyer" action={async (f) => {
+      <Formulaire large envoi="Envoyer" action={async (f) => {
         // Champ invisible : seul un robot le remplit
         if (!val(f, "site")) await envoyerMessage(val(f, "email"), val(f, "message"));
         setEnvoye(true); return "";
       }}>
         <Champ label="Votre adresse e-mail"><input className="champ" type="email" name="email" required maxLength={254} autoComplete="email" /></Champ>
-        <Champ label="Message"><textarea className="champ h-auto py-2" name="message" rows={6} required minLength={10} maxLength={3000} /></Champ>
+        <Champ label="Message"><textarea className="champ h-auto py-3" name="message" rows={6} required minLength={10} maxLength={3000} /></Champ>
         <div className="hidden" aria-hidden="true"><input name="site" tabIndex={-1} autoComplete="off" /></div>
         <p className="text-sm text-muted-foreground">N'indiquez aucun élément de procédure. Adresse et message servent à vous répondre et sont effacés au bout d'un an. <Link className="lien" to="/confidentialite">Confidentialité</Link></p>
       </Formulaire>

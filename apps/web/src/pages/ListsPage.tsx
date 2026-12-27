@@ -1,11 +1,11 @@
 import { useState } from "react";
+import { List, Star } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Etat, Fiches, Retour } from "@/components/commun";
+import { Etat, Fiches, Liens, Retour } from "@/components/commun";
 import { Button } from "@/components/ui/button";
 import type { Infraction } from "@/lib/data";
 import { useAsync, useBase } from "@/lib/hooks";
 import { createList, deleteList, getUserLists, importLists } from "@/lib/lists";
-import { Liens } from "./ParcourirPage";
 
 export function ListsPage() {
   const { id } = useParams();
@@ -39,10 +39,10 @@ export function ListsPage() {
     catch (e) { setErreur(e instanceof SyntaxError ? "Ce fichier n'est pas un export de listes NAT-INF" : (e as Error).message); }
   };
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <h1>Mes listes</h1>
-      <Liens items={listes.data.map((x) => ({ to: `/listes/${x.id}`, titre: x.name, detail: `${x.natinfs.length} infraction${x.natinfs.length > 1 ? "s" : ""}` }))} />
-      <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (nom.trim()) { navigate(`/listes/${(await createList(nom)).id}`); setNom(""); } }}>
+      <Liens colonnes items={listes.data.map((x) => ({ to: `/listes/${x.id}`, titre: x.name, detail: `${x.natinfs.length} infraction${x.natinfs.length > 1 ? "s" : ""}`, icon: x.id === "favoris" ? Star : List }))} />
+      <form className="flex max-w-md gap-2" onSubmit={async (e) => { e.preventDefault(); if (nom.trim()) { navigate(`/listes/${(await createList(nom)).id}`); setNom(""); } }}>
         <input className="champ" aria-label="Nom de la nouvelle liste" placeholder="Nouvelle liste" maxLength={60} value={nom} onChange={(e) => setNom(e.target.value)} />
         <Button type="submit" disabled={!nom.trim()}>Créer</Button>
       </form>
@@ -50,9 +50,9 @@ export function ListsPage() {
         <p>Les listes restent sur cet appareil. Exportez-les pour les copier sur un autre.</p>
         <div className="flex gap-2 text-foreground">
           <Button variant="outline" size="sm" onClick={exporter}>Exporter</Button>
-          <Button variant="outline" size="sm" asChild><label className="cursor-pointer focus-within:outline-2">Importer<input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { void importer(e.target.files?.[0]); e.target.value = ""; }} /></label></Button>
+          <Button variant="outline" size="sm" asChild><label className="cursor-pointer focus-within:outline-2 focus-within:outline-primary">Importer<input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { void importer(e.target.files?.[0]); e.target.value = ""; }} /></label></Button>
         </div>
-        {erreur && <p role="alert" className="text-crime">{erreur}</p>}
+        {erreur && <p role="alert" className="text-erreur">{erreur}</p>}
       </div>
     </div>
   );

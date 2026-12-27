@@ -2,36 +2,71 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@font-face {
+  font-family: "DM Sans";
+  src: url("./fonts/dm-sans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("./fonts/playfair.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+/* Bleu marine et or champagne. Le numéro est en cartouche : or contravention, rouge délit, noir crime. */
 :root {
   color-scheme: light;
-  --background: oklch(0.98 0.003 255);
-  --foreground: oklch(0.23 0.015 260);
-  --card: oklch(0.995 0.001 255);
-  --muted: oklch(0.95 0.005 255);
-  --muted-foreground: oklch(0.47 0.015 260);
-  --border: oklch(0.89 0.007 255);
-  --primary: oklch(0.38 0.1 260);
-  --primary-foreground: oklch(0.985 0.002 255);
-  --contravention: oklch(0.46 0.08 215);
-  --delit: oklch(0.5 0.11 60);
-  --crime: oklch(0.48 0.16 25);
+  --background: #f3f5f8;
+  --foreground: #121a2b;
+  --card: #fdfeff;
+  --muted: #e6eaf1;
+  --muted-foreground: #505c73;
+  --border: #d5dbe6;
+  --champ: #8791a5;
+  --primary: #1f4278;
+  --bouton: #14294d;
+  --bouton-survol: #23406f;
+  --panneau: #0d1c36;
+  --or: #dcb87c;
+  --or-survol: #e8cb99;
+  --or-texte: #1c1609;
+  --alerte: #8a5200;
+  --erreur: #b3122a;
+  --ok: #14703f;
+  --contravention: #dcb87c;
+  --contravention-texte: #1c1609;
+  --delit: #a3242f;
+  --delit-texte: #fffafa;
+  --crime: #0f1319;
+  --crime-texte: #fafbfd;
+  --autre: #fdfeff;
+  --autre-texte: #121a2b;
 }
 .dark {
   color-scheme: dark;
-  --background: oklch(0.2 0.012 262);
-  --foreground: oklch(0.94 0.004 255);
-  --card: oklch(0.235 0.013 262);
-  --muted: oklch(0.28 0.014 262);
-  --muted-foreground: oklch(0.73 0.012 258);
-  --border: oklch(0.33 0.014 262);
-  --primary: oklch(0.79 0.08 255);
-  --primary-foreground: oklch(0.2 0.02 262);
-  --contravention: oklch(0.8 0.07 215);
-  --delit: oklch(0.81 0.1 70);
-  --crime: oklch(0.76 0.12 25);
+  --background: #0a1322;
+  --foreground: #e9edf5;
+  --card: #121d31;
+  --muted: #1e2d49;
+  --muted-foreground: #a4afc3;
+  --border: #263756;
+  --champ: #67799b;
+  --primary: #93b9fb;
+  --bouton: #2a62d0;
+  --bouton-survol: #3a72de;
+  --panneau: #0d1a31;
+  --alerte: #f3bd5a;
+  --erreur: #ff93a0;
+  --ok: #7bd4a1;
+  --delit: #b32c38;
+  --crime: #04060a;
 }
 
 @theme inline {
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-titre: "Playfair Display", Georgia, serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -39,25 +74,59 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-contravention: var(--contravention);
-  --color-delit: var(--delit);
-  --color-crime: var(--crime);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --color-bouton: var(--bouton);
+  --color-bouton-survol: var(--bouton-survol);
+  --color-or: var(--or);
+  --color-or-survol: var(--or-survol);
+  --color-or-texte: var(--or-texte);
+  --color-panneau: var(--panneau);
+  --color-alerte: var(--alerte);
+  --color-erreur: var(--erreur);
+  --color-ok: var(--ok);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --animate-entree: entree 220ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-apparition: apparition 160ms cubic-bezier(0.2, 0, 0, 1);
+
+  @keyframes entree { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes apparition { from { opacity: 0; transform: scale(0.96); } }
 }
 
 @layer base {
-  body { @apply bg-background text-foreground antialiased; }
-  h1 { @apply text-2xl font-semibold tracking-tight text-balance; }
-  h2 { @apply text-base font-semibold; }
+  body { overflow-x: clip; @apply bg-background text-foreground antialiased; }
+  h1 { @apply font-titre text-[1.875rem] font-semibold leading-tight lining-nums text-balance sm:text-[2.25rem]; }
+  h2 { @apply font-titre text-xl font-semibold leading-snug lining-nums; }
   ::selection { background: color-mix(in oklab, var(--primary) 25%, transparent); }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   button:not(:disabled), select, summary { cursor: pointer; }
-  a, button { @apply transition-colors duration-150 ease-out motion-reduce:transition-none; }
+  a, button, summary { @apply transition-[color,background-color,border-color,transform,opacity] duration-150 ease-out motion-reduce:transition-none; }
 }
 
-@utility panneau { @apply rounded-xl border border-border bg-card; }
-@utility champ { @apply h-11 w-full rounded-lg border border-border bg-card px-3 text-base focus-visible:outline-offset-0; }
+@utility panneau { @apply rounded-2xl border border-border bg-card; }
+@utility champ { @apply h-12 w-full rounded-lg border border-(--champ) bg-card px-3 text-base font-normal focus-visible:outline-offset-0; }
 @utility lien { @apply text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary; }
+/* Libellé officiel, publié en majuscules sans accents : repris tel quel, un peu espacé pour rester lisible. */
+@utility libelle { @apply text-[0.8125rem] leading-[1.55] tracking-[0.015em]; }
 
-@media print { nav, .no-print { display: none !important; } }
+/* Fond sur toute la largeur de la fenêtre, contenu aligné sur la page, sans défilement horizontal. */
+@utility bandeau { background: var(--panneau); box-shadow: 0 0 0 100vmax var(--panneau); clip-path: inset(0 -100vmax); }
+
+/* Cartouche de numéro de route : bord, filet clair, chiffres. */
+@layer components {
+  .cartouche {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 4.25rem; height: 1.75rem; padding: 0 0.5rem; border-radius: 6px;
+    font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1;
+    background: var(--fond); color: var(--encre);
+    border: 2px solid var(--fond); box-shadow: inset 0 0 0 1.5px var(--encre);
+  }
+  .cartouche[data-grand] { min-width: 8rem; height: 3.5rem; padding-inline: 1rem; border-width: 4px; border-radius: 12px; font-size: 2.25rem; letter-spacing: -0.01em; box-shadow: inset 0 0 0 2.5px var(--encre); }
+  .cartouche[data-nature="contravention"] { --fond: var(--contravention); --encre: var(--contravention-texte); }
+  .cartouche[data-nature="delit"] { --fond: var(--delit); --encre: var(--delit-texte); }
+  .cartouche[data-nature="crime"] { --fond: var(--crime); --encre: var(--crime-texte); }
+  .cartouche[data-nature="autre"] { --fond: var(--autre); --encre: var(--autre-texte); }
+}
+
+@media print {
+  nav, .no-print { display: none !important; }
+  .cartouche { print-color-adjust: exact; }
+}

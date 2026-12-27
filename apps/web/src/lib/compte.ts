@@ -18,7 +18,7 @@ export interface Suggestion {
   id: number; natinf: number | null; type: string; message: string; status: Statut; reponse: string | null; created_at: string;
   profils?: { pseudo: string; profession: string } | null;
 }
-export interface Tableau { comptes: number; suggestions: number; en_attente: number; consultations: number; top: { natinf: number; total: number }[] }
+export interface Tableau { comptes: number; suggestions: number; en_attente: number; consultations: number; top: { natinf: number; total: number }[]; comptes_recents?: number; consultations_avant?: number; jours?: { jour: string; total: number }[] }
 
 const MESSAGES: [RegExp, string][] = [
   [/invalid login/i, "Adresse ou mot de passe incorrect"],
@@ -38,7 +38,8 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
 }
 
 export async function session(): Promise<{ user: User; profil: Profil | null; admin: boolean } | null> {
-  if (!COMPTES_ACTIFS) return null;
+  // Visiteur sans session enregistrée : inutile de charger la bibliothèque des comptes
+  if (!COMPTES_ACTIFS || !localStorage.getItem(`sb-${new URL(URL_!).hostname.split(".")[0]}-auth-token`)) return null;
   const c = await sb();
   const user = (await c.auth.getSession()).data.session?.user;
   if (!user) return null;
@@ -86,13 +87,24 @@ export async function moderer(id: number, status: Statut, reponse: string | null
   if (!rows?.length) throw new Error("Modification refusée : compte administrateur requis");
 }
 export async function tableau() { return check(await (await sb()).rpc("tableau_admin")) as Tableau; }
-export interface Message { id: number; email: string; message: string; created_at: string }
+export interface Message { id: number; email: string; message: string; created_at: string; reponse?: string | null; repondu_le?: string | null }
 export async function envoyerMessage(email: string, message: string) {
   const { error } = await (await sb()).rpc("envoyer_message", { p_email: email, p_message: message });
   check({ data: null, error });
 }
 export async function messagesRecus() {
   return check(await (await sb()).from("messages").select("*").order("created_at", { ascending: false }).limit(200)) as Message[];
+}
+/** Nombre de messages sans réponse. Ne bloque jamais l'affichage de la session. */
+export async function messagesATraiter() {
+  return (await (await sb()).from("messages").select("id", { count: "exact", head: true }).is("repondu_le", null)).count ?? 0;
+}
+/** L'e-mail part de la fonction Supabase « repondre », qui revérifie le compte administrateur. */
+export async function repondreMessage(id: number, reponse: string) {
+  const { error } = await (await sb()).functions.invoke("repondre", { body: { id, reponse } });
+  if (!error) return;
+  const corps = await (error.context as Response | undefined)?.json?.().catch(() => null);
+  throw new Error(corps?.erreur ?? "Envoi impossible : réseau coupé, ou fonction « repondre » pas encore installée dans Supabase");
 }
 export async function effacerMessage(id: number) {
   const rows = check(await (await sb()).from("messages").delete().eq("id", id).select("id"));

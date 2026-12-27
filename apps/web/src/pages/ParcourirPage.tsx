@@ -1,24 +1,11 @@
 import { useMemo } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
-import { Etat, Fiches, Retour } from "@/components/commun";
+import { useParams } from "react-router-dom";
+import { Etat, Fiches, Liens, Retour } from "@/components/commun";
 import { CATEGORIES, PROFILS, THEMES } from "@/data/contenus";
+import { icone } from "@/data/icones";
 import { parseRefs } from "@/lib/articles";
 import { toInfraction } from "@/lib/data";
 import { useBase } from "@/lib/hooks";
-
-export function Liens({ items }: { items: { to: string; titre: string; detail?: string }[] }) {
-  return (
-    <ul className="panneau divide-y divide-border overflow-hidden">
-      {items.map((i) => (
-        <li key={i.to}><Link to={i.to} className="flex min-h-14 items-center justify-between gap-4 px-4 py-2 hover:bg-muted">
-          <span><span className="block font-medium">{i.titre}</span>{i.detail && <span className="block text-sm text-muted-foreground">{i.detail}</span>}</span>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-        </Link></li>
-      ))}
-    </ul>
-  );
-}
 
 export function ParcourirPage() {
   const { type, id } = useParams();
@@ -43,11 +30,11 @@ export function ParcourirPage() {
     </div>
   );
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <h1>Parcourir</h1>
-      <section className="space-y-3"><h2>Par métier</h2><Liens items={PROFILS.map((p) => ({ to: `/?profil=${p.id}`, titre: p.name, detail: p.description }))} /></section>
-      <section className="space-y-3"><h2>Par thème</h2><Liens items={THEMES.map((t) => ({ to: `/parcourir/theme/${t.slug}`, titre: t.label, detail: t.groupe }))} /></section>
-      <section className="space-y-3"><h2>Par catégorie</h2><Liens items={[...CATEGORIES.map((c) => ({ to: `/parcourir/categorie/${c.id}`, titre: c.name, detail: c.description })), { to: "/parcourir/tout", titre: "Toutes les infractions", detail: "Liste complète par numéro" }]} /></section>
+      <section className="space-y-4"><h2>Par métier</h2><Liens colonnes items={PROFILS.map((p) => ({ to: `/?profil=${p.id}`, titre: p.name, detail: p.description, icon: icone(p.id) }))} /></section>
+      <section className="space-y-4"><h2>Par thème</h2><Liens colonnes items={THEMES.map((t) => ({ to: `/parcourir/theme/${t.slug}`, titre: t.label, detail: t.groupe, icon: icone(t.slug) }))} /></section>
+      <section className="space-y-4"><h2>Par catégorie</h2><Liens colonnes items={[...CATEGORIES.map((c) => ({ to: `/parcourir/categorie/${c.id}`, titre: c.name, detail: c.description, icon: icone(c.id) })), { to: "/parcourir/tout", titre: "Toutes les infractions", detail: "Liste complète par numéro", icon: icone("tout") }]} /></section>
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ARevoir, Article, Etat, NatureLabel, Retour } from "@/components/commun";
+import { Link, NavLink, useParams } from "react-router-dom";
+import { ARevoir, Article, Cartouche, Etat, Liens, NatureLabel, Retour } from "@/components/commun";
+import { Champ } from "@/components/formulaire";
+import { icone } from "@/data/icones";
 import { SOURCES, type Outil } from "@/data/outils";
 import { ACTION, PEINE, calculAlcool, calculVitesse, finGardeAVue, finPrescription, finRecours, plusJours, type Conducteur, type Mesure, type Radar, type Recours } from "@/lib/calculs";
 import { AMENDE_MAX, dateFr, getTextesParCle } from "@/lib/data";
 import { useAsync, useBase } from "@/lib/hooks";
-import { Liens } from "./ParcourirPage";
 
 const OUTILS: Record<Outil, { titre: string; detail: string; ecran: () => ReactNode }> = {
   vitesse: { titre: "Excès de vitesse", detail: "Marge du radar, code NATINF, points et rétention", ecran: () => <Vitesse /> },
@@ -16,22 +17,33 @@ const OUTILS: Record<Outil, { titre: string; detail: string; ecran: () => ReactN
   enquete: { titre: "Actes d'enquête", detail: "Perquisition, véhicule, identité", ecran: () => <Enquete /> },
 };
 
+export const LIENS_OUTILS = Object.entries(OUTILS).map(([id, x]) => ({ to: `/outils/${id}`, titre: x.titre, detail: x.detail, icon: icone(id) }));
+
 export function ToolsPage() {
   const { outil } = useParams();
   const { data: base } = useBase();
   const o = OUTILS[outil as Outil];
   if (!o) return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <h1>Outils</h1>
-      <Liens items={Object.entries(OUTILS).map(([id, x]) => ({ to: `/outils/${id}`, titre: x.titre, detail: x.detail }))} />
+      <Liens colonnes items={LIENS_OUTILS} />
     </div>
   );
   return (
-    <div className="space-y-6">
-      <div className="space-y-2"><Retour to="/outils">Outils</Retour><h1>{o.titre}</h1></div>
-      {base && <ARevoir alertes={base.alertes(`outil:${outil}`)} />}
-      {o.ecran()}
-      <Sources key={outil} outil={outil as Outil} />
+    <div className="grid gap-10 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <nav aria-label="Outils" className="hidden lg:block">
+        <ul className="sticky top-6 space-y-1">
+          {Object.entries(OUTILS).map(([id, x]) => { const Icon = icone(id); return (
+            <li key={id}><NavLink to={`/outils/${id}`} className="flex h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground"><Icon className="size-5" strokeWidth={1.75} />{x.titre}</NavLink></li>
+          ); })}
+        </ul>
+      </nav>
+      <div className="min-w-0 space-y-8">
+        <div className="space-y-2"><div className="lg:hidden"><Retour to="/outils">Outils</Retour></div><h1>{o.titre}</h1></div>
+        {base && <ARevoir alertes={base.alertes(`outil:${outil}`)} />}
+        {o.ecran()}
+        <Sources key={outil} outil={outil as Outil} />
+      </div>
     </div>
   );
 }
@@ -39,27 +51,24 @@ export function ToolsPage() {
 function Sources({ outil }: { outil: Outil }) {
   const { data } = useAsync(() => getTextesParCle(SOURCES[outil]), [outil]);
   return (
-    <section className="space-y-2">
+    <section className="space-y-3">
       <h2>Textes appliqués</h2>
       <p className="text-sm text-muted-foreground">Aide au calcul, non officielle. Vérifiez le texte avant toute décision.</p>
-      {data && <div className="panneau divide-y divide-border">{data.map((a) => <Article key={a.key} a={a} />)}</div>}
+      {data && <div className="panneau divide-y divide-border overflow-hidden">{data.map((a) => <Article key={a.key} a={a} />)}</div>}
     </section>
   );
 }
 
-function Champ({ label, aide, children }: { label: string; aide?: string; children: ReactNode }) {
-  return <label className="block space-y-1.5 text-sm"><span className="font-medium">{label}</span>{children}{aide && <span className="block text-muted-foreground">{aide}</span>}</label>;
-}
 function Choix<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: readonly (readonly [T, string])[] }) {
   return <Champ label={label}><select className="champ" value={value} onChange={(e) => onChange(e.target.value as T)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Champ>;
 }
 const Lignes = ({ items }: { items: (readonly [string, ReactNode] | false)[] }) => (
   <dl className="divide-y divide-border text-sm">
-    {items.filter((x) => x !== false).map(([k, v]) => <div key={k} className="grid gap-x-4 gap-y-0.5 px-4 py-3 sm:grid-cols-[12rem_1fr]"><dt className="text-muted-foreground">{k}</dt><dd className="max-w-prose">{v}</dd></div>)}
+    {items.filter((x) => x !== false).map(([k, v]) => <div key={k} className="grid gap-x-4 gap-y-1 px-4 py-3.5 sm:px-5 sm:grid-cols-[12rem_1fr]"><dt className="text-muted-foreground">{k}</dt><dd className="max-w-prose">{v}</dd></div>)}
   </dl>
 );
 const Resultat = ({ children }: { children: ReactNode }) => <section aria-live="polite" className="panneau divide-y divide-border overflow-hidden">{children}</section>;
-const Note = ({ children }: { children: ReactNode }) => <p className="max-w-prose text-sm text-muted-foreground">{children}</p>;
+const Note = ({ children }: { children: ReactNode }) => <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">{children}</p>;
 
 function CodeRetenu({ natinf }: { natinf: number }) {
   const { data: base, ...etat } = useBase();
@@ -67,9 +76,9 @@ function CodeRetenu({ natinf }: { natinf: number }) {
   const f = base.get(natinf);
   if (!f) return <p className="px-4 py-3 text-sm">Le code {natinf} ne figure plus dans la liste officielle. Ne pas l'utiliser.</p>;
   return (
-    <Link to={`/infraction/${natinf}`} className="block space-y-1 px-4 py-4 hover:bg-muted">
-      <span className="flex items-baseline gap-4"><span className="text-3xl font-semibold tabular-nums tracking-tight text-primary">{natinf}</span><NatureLabel nature={f.nature} classe={f.classe} /></span>
-      <span className="block text-sm leading-normal">{f.qualification}</span>
+    <Link to={`/infraction/${natinf}`} className="block space-y-4 p-4 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:p-5">
+      <span className="flex items-center gap-4"><Cartouche n={natinf} nature={f.nature} grand /><NatureLabel nature={f.nature} classe={f.classe} /></span>
+      <span className="libelle block">{f.qualification}</span>
     </Link>
   );
 }
@@ -92,8 +101,8 @@ function Vitesse() {
         <Champ label={radar === "deduite" ? "Vitesse retenue (km/h)" : "Vitesse mesurée (km/h)"}><input className="champ tabular-nums" inputMode="numeric" maxLength={3} value={saisie} onChange={(e) => setSaisie(e.target.value.replace(/\D/g, ""))} /></Champ>
       </div>
       <Resultat>
-        {!r ? <p className="px-4 py-4 text-sm text-muted-foreground">{saisie ? "Vitesse improbable, vérifiez la saisie" : "Entrez une vitesse"}</p> : <>
-          {r.natinf ? <CodeRetenu natinf={r.natinf} /> : <p className="px-4 py-4 font-medium">Aucun excès retenu</p>}
+        {!r ? <p className="px-5 py-8 text-center text-muted-foreground">{saisie ? "Vitesse improbable, vérifiez la saisie" : "Entrez une vitesse"}</p> : <>
+          {r.natinf ? <CodeRetenu natinf={r.natinf} /> : <p className="px-5 py-6 text-xl font-semibold text-ok">Aucun excès retenu</p>}
           <Lignes items={[
             ["Vitesse retenue", `${r.retenue} km/h${r.exces > 0 ? `, soit ${r.exces} km/h de trop` : ""}`],
             r.natinf !== null && ["Points", r.points ? `${r.points} point${r.points > 1 ? "s" : ""} en moins` : "Aucun retrait"],
@@ -127,8 +136,8 @@ function Alcool() {
         {mesure === "air" && <Choix label="Marge d'erreur" value={marge} onChange={setMarge} options={[["non", "À déduire"], ["oui", "Déjà déduite"]]} />}
       </div>
       <Resultat>
-        {!r ? <p className="px-4 py-4 text-sm text-muted-foreground">{ok && improbable ? `Taux improbable, vérifiez l'unité (${unite})` : "Entrez un taux"}</p> : <>
-          {r.natinf ? <CodeRetenu natinf={r.natinf} /> : <p className="px-4 py-4 font-medium">Sous le seuil</p>}
+        {!r ? <p className="px-5 py-8 text-center text-muted-foreground">{ok && improbable ? `Taux improbable, vérifiez l'unité (${unite})` : "Entrez un taux"}</p> : <>
+          {r.natinf ? <CodeRetenu natinf={r.natinf} /> : <p className="px-5 py-6 text-xl font-semibold text-ok">Sous le seuil</p>}
           <Lignes items={[
             ["Taux retenu", `${fr(r.retenu)} ${unite}`],
             r.points > 0 && ["Points", `${r.points} points en moins`],
@@ -149,7 +158,7 @@ function Amendes() {
   return (
     <>
       <div className="panneau overflow-x-auto">
-        <table className="w-full text-[13px] sm:text-sm tabular-nums">
+        <table className="w-full text-xs min-[400px]:text-[13px] sm:text-sm tabular-nums">
           <thead><tr className="border-b border-border text-muted-foreground"><th className="whitespace-nowrap px-1.5 py-3 first:pl-4 last:pr-4 text-left font-medium">Classe</th><th className="whitespace-nowrap px-1.5 py-3 first:pl-4 last:pr-4 text-right font-medium">Minorée</th><th className="whitespace-nowrap px-1.5 py-3 first:pl-4 last:pr-4 text-right font-medium">Forfaitaire</th><th className="whitespace-nowrap px-1.5 py-3 first:pl-4 last:pr-4 text-right font-medium">Majorée</th><th className="whitespace-nowrap px-1.5 py-3 first:pl-4 last:pr-4 text-right font-medium">Maximum</th></tr></thead>
           <tbody className="divide-y divide-border">{Object.entries(FORFAIT).map(([c, [min, f, m]]) => <tr key={c}><td className="whitespace-nowrap px-1.5 py-3 first:pl-4 last:pr-4">{c}{c === "1" ? "re" : "e"}</td><td className="whitespace-nowrap px-1.5 py-3 first:pl-4 last:pr-4 text-right">{min ? `${min} €` : "sans"}</td><td className="whitespace-nowrap px-1.5 py-3 first:pl-4 last:pr-4 text-right">{f} €</td><td className="whitespace-nowrap px-1.5 py-3 first:pl-4 last:pr-4 text-right">{m} €</td><td className="whitespace-nowrap px-1.5 py-3 first:pl-4 last:pr-4 text-right">{AMENDE_MAX[Number(c)].toLocaleString("fr-FR")} €</td></tr>)}</tbody>
         </table>
@@ -194,7 +203,7 @@ function Delais() {
   const h = (n: number) => (d ? heureFr(finGardeAVue(d, n)) : `${n} heures`);
   return (
     <>
-      <section className="space-y-3">
+      <section className="space-y-4">
         <h2>Garde à vue</h2>
         <Champ label="Début de la privation de liberté" aide="Heure de l'interpellation si elle précède le placement"><input type="datetime-local" className="champ" value={debut} onChange={(e) => setDebut(e.target.value)} /></Champ>
         <Resultat><Lignes items={[
@@ -204,7 +213,7 @@ function Delais() {
         ]} /></Resultat>
         <Note>Une garde à vue antérieure pour les mêmes faits se déduit. Mineurs et terrorisme : autres règles, non calculées.</Note>
       </section>
-      <section className="space-y-3">
+      <section className="space-y-4">
         <h2>Recours</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Choix label="Voie de recours" value={recours} onChange={setRecours} options={[["appel", "Appel, 10 jours"], ["pourvoi", "Pourvoi en cassation, 10 jours francs"], ["opposition", "Opposition, 10 jours, métropole"], ["oppositionHors", "Opposition, 1 mois, hors métropole"]]} />
@@ -213,7 +222,7 @@ function Delais() {
         {jour && <Resultat><Lignes items={[["Dernier jour", <strong className="font-semibold">{dateFr(finRecours(jour, recours))}</strong>]]} /></Resultat>}
         <Note>Décision contradictoire prononcée en présence de la partie ou après avis de la date ; sinon le délai part de la signification. Après l'appel d'une partie, les autres ont 5 jours de plus (art. 500). Report au jour ouvrable suivant inclus, sans les jours fériés propres à l'Alsace-Moselle et à l'outre-mer.</Note>
       </section>
-      <section className="space-y-3">
+      <section className="space-y-4">
         <h2>Amende forfaitaire</h2>
         <Champ label="Date d'envoi de l'avis, ou de constatation si l'avis a été remis"><input type="date" className="champ" value={avis} onChange={(e) => setAvis(e.target.value)} /></Champ>
         <Resultat><Lignes items={[
@@ -222,7 +231,7 @@ function Delais() {
           ["Contester une amende majorée", avis ? `30 jours après l'envoi de l'avis de majoration, jusqu'au ${dateFr(plusJours(avis, 30))} si la date saisie est celle de cet avis` : "30 jours après l'envoi de l'avis de majoration"],
         ]} /></Resultat>
       </section>
-      <section className="space-y-3">
+      <section className="space-y-4">
         <h2>Détention provisoire</h2>
         <Resultat><Lignes items={[
           ["Délit", "4 mois si la peine encourue ne dépasse pas 5 ans et sans condamnation antérieure à plus d'un an ferme. Sinon, prolongations de 4 mois, 1 an au total, 2 ans si un fait a été commis à l'étranger"],

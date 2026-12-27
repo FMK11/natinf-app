@@ -14,7 +14,7 @@ export function ConfidentialitePage() {
     ? <Lien href={RESPONSABLE.contact}>{RESPONSABLE.contact.replace(/^https?:\/\//, "")}</Lien>
     : <a className="lien" href={`mailto:${RESPONSABLE.contact}`}>{RESPONSABLE.contact}</a>);
   return (
-    <article className="max-w-prose space-y-8 text-sm leading-relaxed">
+    <article className="max-w-prose space-y-10 text-[0.9375rem] leading-relaxed">
       <header className="space-y-2">
         <h1>Confidentialité</h1>
         <p className="text-muted-foreground">Ni publicité, ni suivi des visiteurs, ni revente de données. L'app s'utilise sans compte.</p>
@@ -35,7 +35,7 @@ export function ConfidentialitePage() {
 
       {COMPTES_ACTIFS && <>
         <Bloc titre="Formulaire de contact">
-          <p>Votre adresse e-mail et votre message servent à vous répondre, notre intérêt légitime (RGPD, art. 6.1.f). Les deux sont nécessaires. Seuls les administrateurs les lisent. Ils sont effacés au bout d'un an, ou plus tôt à votre demande.</p>
+          <p>Votre adresse e-mail et votre message servent à vous répondre, notre intérêt légitime (RGPD, art. 6.1.f). Les deux sont nécessaires. Seuls les administrateurs les lisent. La réponse part par Gmail : Google traite alors votre adresse et le texte échangé, y compris hors de l'Union européenne. Ils sont effacés au bout d'un an, ou plus tôt à votre demande.</p>
         </Bloc>
         <Bloc titre="Avec un compte">
           <p>Le compte est facultatif. Il sert seulement à envoyer et suivre des suggestions.</p>
@@ -73,7 +73,7 @@ export function ConfidentialitePage() {
         <p>Vous pouvez aussi demander l'accès, la rectification, l'effacement, la limitation ou la portabilité de vos données, et vous opposer aux traitements fondés sur l'intérêt légitime{contact && <>, par ce moyen : {contact}</>}. Réponse sous un mois.</p>
         <p>En cas de désaccord, vous pouvez saisir la <Lien href="https://www.cnil.fr/fr/plaintes">CNIL</Lien>.</p>
       </Bloc>
-      <p className="text-muted-foreground">Mise à jour le 27 décembre 2026</p>
+      <p className="text-muted-foreground">Mise à jour le 28 décembre 2026</p>
     </article>
   );
 }

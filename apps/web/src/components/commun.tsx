@@ -1,15 +1,33 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ExternalLink, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink, TriangleAlert, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { dateFr, libelleNature, type ArticleTexte, type Infraction } from "@/lib/data";
 import type { Alerte, Nature } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const TEINTE: Record<Nature, string> = { contravention: "text-contravention", delit: "text-delit", crime: "text-crime", autre: "text-muted-foreground" };
-
 export function NatureLabel({ nature, classe }: { nature: Nature; classe: number }) {
-  return <span className={cn("text-sm font-medium", TEINTE[nature])}>{libelleNature(nature, classe)}</span>;
+  return <span className="text-sm font-medium text-muted-foreground">{libelleNature(nature, classe)}</span>;
+}
+
+/** Numéro NATINF en cartouche de route : or contravention, rouge délit, noir crime. */
+export function Cartouche({ n, nature, grand }: { n: number; nature: Nature; grand?: boolean }) {
+  return <span className="cartouche" data-nature={nature} data-grand={grand || undefined}>{n}</span>;
+}
+
+/** Entrées de navigation : lignes sur téléphone, cartes sur trois colonnes au-delà avec `colonnes`. */
+export function Liens({ items, colonnes }: { items: { to: string; titre: string; detail?: string; icon?: LucideIcon }[]; colonnes?: boolean }) {
+  return (
+    <ul className={cn("grid gap-2", colonnes && "sm:grid-cols-2 sm:gap-4 lg:grid-cols-3")}>
+      {items.map(({ to, titre, detail, icon: Icon }) => (
+        <li key={to}><Link to={to} className={cn("panneau group flex h-full min-h-16 items-center gap-4 px-4 py-3 hover:border-primary/60", colonnes && "sm:flex-col sm:items-start sm:p-5")}>
+          {Icon && <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-primary"><Icon className="size-5" strokeWidth={1.75} /></span>}
+          <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">{titre}</span>{detail && <span className="mt-0.5 block text-sm leading-normal text-muted-foreground">{detail}</span>}</span>
+          <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none", colonnes && "sm:hidden")} />
+        </Link></li>
+      ))}
+    </ul>
+  );
 }
 
 export function Fiches({ items, pas = 40 }: { items: Infraction[]; pas?: number }) {
@@ -19,12 +37,9 @@ export function Fiches({ items, pas = 40 }: { items: Infraction[]; pas?: number 
       <ul className="panneau divide-y divide-border overflow-hidden">
         {items.slice(0, n).map((h) => (
           <li key={h.natinf}>
-            <Link to={`/infraction/${h.natinf}`} className="grid grid-cols-[3.5rem_1fr] gap-4 px-4 py-3 hover:bg-muted">
-              <span className="text-right font-semibold tabular-nums text-primary">{h.natinf}</span>
-              <span className="min-w-0">
-                <NatureLabel nature={h.nature} classe={h.classe} />
-                <span className="line-clamp-3 text-sm leading-normal">{h.qualification}</span>
-              </span>
+            <Link to={`/infraction/${h.natinf}`} className="flex flex-col gap-2 px-4 py-4 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:flex-row sm:gap-5">
+              <span className="flex shrink-0 items-center gap-3 whitespace-nowrap sm:w-64 sm:self-start"><Cartouche n={h.natinf} nature={h.nature} /><NatureLabel nature={h.nature} classe={h.classe} /></span>
+              <span className="libelle line-clamp-3 min-w-0 flex-1 sm:pt-1">{h.qualification}</span>
             </Link>
           </li>
         ))}
@@ -39,22 +54,27 @@ export function Fiches({ items, pas = 40 }: { items: Infraction[]; pas?: number 
 }
 
 export function Retour({ to, children }: { to: string; children: ReactNode }) {
-  return <Link to={to} className="no-print inline-flex h-9 items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />{children}</Link>;
+  return <Link to={to} className="no-print -ml-1 inline-flex h-10 items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />{children}</Link>;
 }
 
 export function Etat({ loading, error, reload }: { loading: boolean; error?: string; reload: () => void }) {
   if (error) return (
     <div role="alert" className="panneau space-y-3 p-4 text-sm"><p>{error}</p><Button size="sm" variant="outline" onClick={reload}>Réessayer</Button></div>
   );
-  return loading ? <p role="status" className="py-8 text-sm text-muted-foreground">Chargement de la nomenclature</p> : null;
+  return loading ? (
+    <div role="status" className="panneau divide-y divide-border">
+      <span className="sr-only">Chargement</span>
+      {[0, 1, 2].map((i) => <div key={i} className="flex gap-5 px-4 py-5"><div className="h-7 w-17 rounded-md bg-muted" /><div className="flex-1 space-y-2 pt-1"><div className="h-3 rounded bg-muted" /><div className="h-3 w-3/5 rounded bg-muted" /></div></div>)}
+    </div>
+  ) : null;
 }
 
 /** Signal de la veille : le contenu s'appuie sur une source officielle qui a changé. */
 export function ARevoir({ alertes }: { alertes: Alerte[] }) {
   if (!alertes.length) return null;
   return (
-    <div role="alert" className="flex gap-3 rounded-xl border border-delit/50 bg-delit/10 p-4 text-sm">
-      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-delit" />
+    <div role="alert" className="flex gap-3 rounded-2xl border border-alerte/50 bg-alerte/10 p-4 text-sm">
+      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-alerte" />
       <div className="space-y-1">
         <p className="font-semibold">À revérifier avant usage</p>
         <p>Une source officielle a changé depuis la dernière relecture. Consultez Légifrance.</p>
@@ -72,10 +92,10 @@ export function Article({ a }: { a: ArticleTexte }) {
   if (!a.texte?.texte) return <div className="space-y-1 px-4 py-3 text-sm"><p>{titre}</p>{lien}</div>;
   return (
     <details className="group text-sm">
-      <summary className="px-4 py-3 hover:bg-muted">{titre}</summary>
-      <div className="space-y-3 px-4 pb-4">
+      <summary className="flex min-h-14 list-none items-center justify-between gap-4 px-4 py-3 hover:bg-muted/60 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden"><span>{titre}</span><ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" /></summary>
+      <div className="space-y-3 px-4 pb-5 motion-safe:animate-entree">
         <p className="text-muted-foreground">Version en vigueur depuis le {dateFr(a.texte.debut)}{(a.texte.next ?? a.texte.fin) && `, changement prévu le ${dateFr((a.texte.next ?? a.texte.fin)!)}`}</p>
-        <p className="max-w-prose whitespace-pre-line leading-relaxed">{a.texte.texte}</p>
+        <p className="max-w-prose whitespace-pre-line text-[0.9375rem] leading-relaxed">{a.texte.texte}</p>
         {lien}
       </div>
     </details>

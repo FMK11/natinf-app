@@ -1,6 +1,8 @@
 const APP = "natinf-app-__VERSION__";
 const DATA = "natinf-data";
 const FILES = [/*__FILES__*/];
+// Les scripts sont demandés avec un en-tête Origin : si le serveur répond « Vary: Origin », la copie locale serait ignorée hors ligne.
+const SANS_VARY = { ignoreVary: true };
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -21,7 +23,7 @@ self.addEventListener("activate", (e) => {
 /** Réseau d'abord ; au bout de 4 s de réseau faible, la copie locale prend le relais. */
 async function networkFirst(req, cacheName, key = req) {
   const cache = await caches.open(cacheName);
-  const hit = await cache.match(key);
+  const hit = await cache.match(key, SANS_VARY);
   const net = fetch(req).then(async (res) => {
     if (res.ok) await cache.put(key, res.clone());
     return res;
@@ -34,7 +36,7 @@ async function networkFirst(req, cacheName, key = req) {
 /** Fichier volumineux dont l'adresse contient la version : réseau seulement si la version est nouvelle. */
 async function versioned(req) {
   const cache = await caches.open(DATA);
-  const hit = await cache.match(req);
+  const hit = await cache.match(req, SANS_VARY);
   if (hit) return hit;
   try {
     const res = await fetch(req);
@@ -45,7 +47,7 @@ async function versioned(req) {
     }
     return res;
   } catch (err) {
-    const old = await cache.match(req, { ignoreSearch: true });
+    const old = await cache.match(req, { ignoreSearch: true, ...SANS_VARY });
     if (old) return old;
     throw err;
   }
@@ -58,5 +60,5 @@ self.addEventListener("fetch", (e) => {
   if (request.mode === "navigate") e.respondWith(networkFirst(request, APP, "./"));
   else if (url.pathname.endsWith("/data/natinf.json")) e.respondWith(versioned(request));
   else if (url.pathname.includes("/data/")) e.respondWith(networkFirst(request, DATA));
-  else e.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));
+  else e.respondWith(caches.match(request, SANS_VARY).then((hit) => hit ?? fetch(request)));
 });

@@ -25,7 +25,7 @@ const tickets = (await gh("GET", `?state=all&per_page=50&creator=${encodeURIComp
 const signale = Math.max(0, ...tickets.map((t) => Number(/dernier:(\d+)/.exec(t.body ?? "")?.[1] ?? 0)));
 const ouvert = tickets.find((t) => t.state === "open");
 const page = `https://${owner.toLowerCase()}.github.io/${repo}/#/admin`;
-const body = `Un message attend une réponse. À lire dans l'app : ${page}\n\nCe ticket se ferme tout seul quand tous les messages sont effacés.\n\n<!-- dernier:${dernier} -->`;
+const body = `Un message attend une réponse. À lire dans l'app : ${page}\n\nCe ticket se ferme tout seul quand tous les messages ont une réponse ou sont effacés.\n\n<!-- dernier:${dernier} -->`;
 
 if (dernier > signale) {
   if (ouvert) {
@@ -35,5 +35,5 @@ if (dernier > signale) {
   console.log("Nouveau message signalé");
 } else if (!total && ouvert) {
   await gh("PATCH", `/${ouvert.number}`, { state: "closed" });
-  console.log("Plus aucun message : ticket fermé");
+  console.log("Plus aucun message en attente : ticket fermé");
 } else console.log("Rien de nouveau");

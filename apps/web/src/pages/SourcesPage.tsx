@@ -14,9 +14,9 @@ export function SourcesPage() {
     ["Contenus relus le", dateFr(v.verifieLe)],
   ];
   return (
-    <div className="space-y-8">
+    <div className="max-w-3xl space-y-8">
       <h1>Sources et veille</h1>
-      {jours > 14 && <p role="alert" className="rounded-xl border border-delit/50 bg-delit/10 p-4 text-sm">Aucun contrôle depuis {jours} jours. Connectez-vous à internet pour actualiser. Si le message reste, vérifiez sur Légifrance.</p>}
+      {jours > 14 && <p role="alert" className="rounded-2xl border border-alerte/50 bg-alerte/10 p-4 text-sm">Aucun contrôle depuis {jours} jours. Connectez-vous à internet pour actualiser. Si le message reste, vérifiez sur Légifrance.</p>}
       {v.pannes?.map((p) => <p key={p.source} role="status" className="panneau p-4 text-sm">Source « {p.source} » injoignable depuis le {dateFr(p.depuis)}. La dernière version valide reste affichée, le robot réessaie chaque heure.</p>)}
       <dl className="panneau divide-y divide-border text-sm">
         {lignes.map(([k, x]) => <div key={k} className="flex justify-between gap-4 px-4 py-3"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-medium tabular-nums">{x}</dd></div>)}
