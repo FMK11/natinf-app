@@ -11,6 +11,7 @@ import { MementosPage } from "@/pages/MementosPage";
 import { ToolsPage } from "@/pages/ToolsPage";
 import { ListsPage } from "@/pages/ListsPage";
 import { PlusPage } from "@/pages/PlusPage";
+import { ConfidentialitePage } from "@/pages/ConfidentialitePage";
 import { SourcesPage } from "@/pages/SourcesPage";
 import { ChangementsPage } from "@/pages/ChangementsPage";
 import { StatsPage } from "@/pages/StatsPage";
@@ -80,13 +81,14 @@ export default function App() {
             <Route path="/sources" element={<SourcesPage />} />
             <Route path="/changements" element={<ChangementsPage />} />
             <Route path="/stats" element={<StatsPage />} />
+            <Route path="/confidentialite" element={<ConfidentialitePage />} />
             <Route path="/compte" element={<AccountPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<p>Page introuvable. <Link className="lien" to="/">Retour à la recherche</Link></p>} />
           </Routes>
         </main>
         <footer className="mt-12 pb-24 text-sm text-muted-foreground sm:pb-8">
-          Information non officielle, seul Légifrance fait foi. <Link to="/sources" className="lien">Sources et veille</Link>
+          Information non officielle, seul Légifrance fait foi. <Link to="/sources" className="lien">Sources et veille</Link> · <Link to="/confidentialite" className="lien">Confidentialité</Link>
         </footer>
       </div>
     </HashRouter>

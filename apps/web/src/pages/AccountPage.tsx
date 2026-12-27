@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Etat } from "@/components/commun";
 import { Button } from "@/components/ui/button";
-import { COMPTES_ACTIFS, connecter, deconnecter, enregistrerProfil, envoyerSuggestion, inscrire, mesSuggestions, session, supprimerCompte, type Profil } from "@/lib/compte";
+import { COMPTES_ACTIFS, RESPONSABLE, connecter, deconnecter, enregistrerProfil, envoyerSuggestion, inscrire, mesDonnees, mesSuggestions, session, supprimerCompte, type Profil } from "@/lib/compte";
 import { dateFr } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
 
@@ -31,6 +31,14 @@ function Formulaire({ action, envoi, children }: { action: (f: FormData) => Prom
   );
 }
 const val = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+async function telechargerDonnees(user: Parameters<typeof mesDonnees>[0]) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(await mesDonnees(user), null, 2)], { type: "application/json" }));
+  a.download = "mes-donnees-natinf.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 
 export function AccountPage() {
   const s = useAsync(session, []);
@@ -62,6 +70,7 @@ export function AccountPage() {
       </section>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={async () => { await deconnecter(); s.reload(); }}>Se déconnecter</Button>
+        <Button variant="outline" onClick={() => telechargerDonnees(user).catch((e: Error) => alert(e.message))}>Télécharger mes données</Button>
         <Button variant="ghost" onClick={async () => {
           if (!confirm("Supprimer définitivement votre compte, votre profil et vos suggestions ?")) return;
           try { await supprimerCompte(); s.reload(); } catch (e) { alert((e as Error).message); }
@@ -76,14 +85,15 @@ function Connexion({ onOk }: { onOk: () => void }) {
   return (
     <div className="mx-auto max-w-sm space-y-6">
       <h1>{creer ? "Créer un compte" : "Se connecter"}</h1>
-      <Formulaire key={String(creer)} envoi={creer ? "Créer le compte" : "Se connecter"} action={async (f) => {
+      {creer && !RESPONSABLE ? <p role="status" className="text-sm">La création de compte n'est pas encore ouverte.</p> : <Formulaire key={String(creer)} envoi={creer ? "Créer le compte" : "Se connecter"} action={async (f) => {
         if (creer && !(await inscrire(val(f, "email"), String(f.get("mdp"))))) return "Compte créé. Ouvrez le lien reçu par e-mail pour l'activer.";
         if (!creer) await connecter(val(f, "email"), String(f.get("mdp")));
         onOk(); return "";
       }}>
         <Champ label="Adresse e-mail"><input className="champ" type="email" name="email" required autoComplete="email" /></Champ>
         <Champ label={creer ? "Mot de passe (10 caractères minimum)" : "Mot de passe"}><input className="champ" type="password" name="mdp" required minLength={creer ? 10 : undefined} autoComplete={creer ? "new-password" : "current-password"} /></Champ>
-      </Formulaire>
+        {creer && <p className="text-sm text-muted-foreground">E-mail et mot de passe servent à gérer votre compte et vos suggestions. <Link className="lien" to="/confidentialite">Durée, accès et droits</Link></p>}
+      </Formulaire>}
       <button className="lien text-sm" onClick={() => setCreer(!creer)}>{creer ? "J'ai déjà un compte" : "Créer un compte"}</button>
       <p className="text-sm text-muted-foreground">Le compte sert seulement à envoyer et suivre des suggestions.</p>
     </div>

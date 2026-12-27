@@ -5,6 +5,10 @@ const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 /** Sans ces deux variables, l'app fonctionne entièrement mais sans comptes. */
 export const COMPTES_ACTIFS = Boolean(URL_ && KEY);
 
+/** Exigé par le RGPD : sans responsable ni contact affichés, l'inscription reste fermée. */
+const NOM = (import.meta.env.VITE_RESPONSABLE_NOM as string | undefined)?.trim(), CONTACT = (import.meta.env.VITE_RESPONSABLE_CONTACT as string | undefined)?.trim();
+export const RESPONSABLE = NOM && CONTACT ? { nom: NOM, contact: CONTACT } : null;
+
 let client: Promise<SupabaseClient> | null = null;
 const sb = () => (client ??= import("@supabase/supabase-js").then((m) => m.createClient(URL_!, KEY!)));
 
@@ -39,6 +43,8 @@ export async function session(): Promise<{ user: User; profil: Profil | null; ad
     c.from("profils").select("pseudo,profession,nom,prenom").eq("user_id", user.id).maybeSingle().then(check),
     c.from("admins").select("user_id").eq("user_id", user.id).maybeSingle().then(check),
   ]);
+  // Dernier passage, au jour près : sert à effacer les comptes inactifs depuis 2 ans
+  if (profil) void c.from("profils").update({ vu_le: new Date().toISOString().slice(0, 10) }).eq("user_id", user.id).then(() => undefined);
   return { user, profil: profil as Profil | null, admin: Boolean(admin) };
 }
 /** Renvoie false si l'adresse doit d'abord être confirmée. */
@@ -57,6 +63,11 @@ export async function supprimerCompte() {
   const c = await sb();
   check(await c.rpc("supprimer_mon_compte"));
   await c.auth.signOut({ scope: "local" });
+}
+/** Droit d'accès et portabilité : tout ce que l'app enregistre sur l'utilisateur. */
+export async function mesDonnees(user: User) {
+  const profil = check(await (await sb()).from("profils").select("*").eq("user_id", user.id).maybeSingle());
+  return { compte: { id: user.id, email: user.email, cree_le: user.created_at, derniere_connexion: user.last_sign_in_at }, profil, suggestions: await mesSuggestions(user.id) };
 }
 export async function envoyerSuggestion(s: { natinf: number | null; type: string; message: string }) {
   check(await (await sb()).from("suggestions").insert(s));

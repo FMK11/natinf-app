@@ -6,7 +6,8 @@ create table public.profils (
   profession text not null check (char_length(profession) between 2 and 80),
   nom text check (char_length(nom) <= 80),
   prenom text check (char_length(prenom) <= 80),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  vu_le date not null default current_date
 );
 create table public.admins (user_id uuid primary key references auth.users on delete cascade);
 create table public.suggestions (

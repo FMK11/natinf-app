@@ -96,6 +96,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_RESPONSABLE_NOM: ${{ vars.RESPONSABLE_NOM }}
+          VITE_RESPONSABLE_CONTACT: ${{ vars.RESPONSABLE_CONTACT }}
 
       - name: Conserver les données
         working-directory: .
