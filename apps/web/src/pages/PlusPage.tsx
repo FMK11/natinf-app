@@ -53,6 +53,7 @@ export function PlusPage() {
         { to: "/sources", titre: "Sources et veille", detail: "Dates de contrôle et points à revérifier" },
         { to: "/stats", titre: "Statistiques", detail: "Répartition de la nomenclature" },
         { to: "/compte", titre: "Compte et suggestions", detail: "Profil et signalement d'erreurs" },
+        { to: "/contact", titre: "Contact", detail: "Question ou demande sur vos données" },
       ]} />
       <HorsLigne />
     </div>

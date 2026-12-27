@@ -8,7 +8,9 @@ const Liste = ({ children }: { children: ReactNode }) => <ul className="list-dis
 
 /** À tenir à jour avec supabase/schema.sql et supabase/purge.sql : chaque phrase décrit ce que fait réellement l'app. */
 export function ConfidentialitePage() {
-  const contact = RESPONSABLE && (/^https?:/.test(RESPONSABLE.contact)
+  const contact = RESPONSABLE && (/#\/contact$/.test(RESPONSABLE.contact)
+    ? <Link className="lien" to="/contact">formulaire de contact</Link>
+    : /^https?:/.test(RESPONSABLE.contact)
     ? <Lien href={RESPONSABLE.contact}>{RESPONSABLE.contact.replace(/^https?:\/\//, "")}</Lien>
     : <a className="lien" href={`mailto:${RESPONSABLE.contact}`}>{RESPONSABLE.contact}</a>);
   return (
@@ -32,6 +34,9 @@ export function ConfidentialitePage() {
       </Bloc>
 
       {COMPTES_ACTIFS && <>
+        <Bloc titre="Formulaire de contact">
+          <p>Votre adresse e-mail et votre message servent à vous répondre, notre intérêt légitime (RGPD, art. 6.1.f). Les deux sont nécessaires. Seuls les administrateurs les lisent. Ils sont effacés au bout d'un an, ou plus tôt à votre demande.</p>
+        </Bloc>
         <Bloc titre="Avec un compte">
           <p>Le compte est facultatif. Il sert seulement à envoyer et suivre des suggestions.</p>
           <Liste>
@@ -65,7 +70,7 @@ export function ConfidentialitePage() {
 
       <Bloc titre="Vos droits">
         {COMPTES_ACTIFS && <p>Dans <Link className="lien" to="/compte">votre compte</Link>, vous pouvez corriger votre profil, télécharger vos données et supprimer votre compte.</p>}
-        <p>Vous pouvez aussi demander l'accès, la rectification, l'effacement, la limitation ou la portabilité de vos données, et vous opposer aux traitements fondés sur l'intérêt légitime{contact && <>, en écrivant à : {contact}</>}. Réponse sous un mois.</p>
+        <p>Vous pouvez aussi demander l'accès, la rectification, l'effacement, la limitation ou la portabilité de vos données, et vous opposer aux traitements fondés sur l'intérêt légitime{contact && <>, par ce moyen : {contact}</>}. Réponse sous un mois.</p>
         <p>En cas de désaccord, vous pouvez saisir la <Lien href="https://www.cnil.fr/fr/plaintes">CNIL</Lien>.</p>
       </Bloc>
       <p className="text-muted-foreground">Mise à jour le 27 décembre 2026</p>

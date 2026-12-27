@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Etat } from "@/components/commun";
 import { Button } from "@/components/ui/button";
-import { moderer, session, tableau, toutesSuggestions, type Statut, type Suggestion } from "@/lib/compte";
+import { effacerMessage, messagesRecus, moderer, session, tableau, toutesSuggestions, type Statut, type Suggestion } from "@/lib/compte";
 import { dateFr } from "@/lib/data";
 import { useAsync, useBase } from "@/lib/hooks";
 import { STATUTS } from "./AccountPage";
@@ -27,6 +27,7 @@ function Panneau() {
       <dl className="panneau grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
         {chiffres.map(([k, v]) => <div key={k}><dt className="text-sm text-muted-foreground">{k}</dt><dd className="text-2xl font-semibold tabular-nums">{v.toLocaleString("fr-FR")}</dd></div>)}
       </dl>
+      <Messages />
       <section className="space-y-3">
         <h2>Suggestions</h2>
         {suggestions.length ? <ul className="panneau divide-y divide-border">{suggestions.map((x) => <Moderation key={x.id} s={x} onOk={etat.reload} />)}</ul> : <p className="text-sm text-muted-foreground">Aucune suggestion reçue</p>}
@@ -40,6 +41,35 @@ function Panneau() {
         </section>
       )}
     </div>
+  );
+}
+
+function Messages() {
+  const { data, error, reload } = useAsync(messagesRecus, []);
+  const effacer = async (id: number) => {
+    if (!confirm("Effacer définitivement ce message ?")) return;
+    try { await effacerMessage(id); reload(); } catch (e) { alert((e as Error).message); }
+  };
+  return (
+    <section className="space-y-3">
+      <h2>Messages de contact</h2>
+      {error && <p role="alert" className="text-sm text-crime">{error}</p>}
+      {data?.length === 0 && <p className="text-sm text-muted-foreground">Aucun message reçu</p>}
+      {data && data.length > 0 && (
+        <ul className="panneau divide-y divide-border text-sm">
+          {data.map((m) => (
+            <li key={m.id} className="space-y-3 p-4">
+              <p className="break-words text-muted-foreground">{dateFr(m.created_at)} · {m.email}</p>
+              <p className="whitespace-pre-line break-words">{m.message}</p>
+              <div className="flex gap-2">
+                <Button size="sm" asChild><a href={`mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent("Votre message à NAT-INF")}`}>Répondre</a></Button>
+                <Button size="sm" variant="outline" onClick={() => effacer(m.id)}>Effacer</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

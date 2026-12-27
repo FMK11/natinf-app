@@ -26,6 +26,9 @@ const MESSAGES: [RegExp, string][] = [
   [/not confirmed/i, "Adresse non confirmée : ouvrez le lien reçu par e-mail"],
   [/password should be/i, "Mot de passe trop court"],
   [/profils_pseudo_key|duplicate key/i, "Ce pseudo est déjà pris"],
+  [/trop de messages/i, "Trop de messages reçus, réessayez dans une heure"],
+  [/messages_email_check/i, "Adresse e-mail incorrecte"],
+  [/messages_message_check/i, "Message trop court ou trop long"],
   [/rate limit/i, "Trop de tentatives, réessayez dans quelques minutes"],
   [/fetch/i, "Connexion impossible, vérifiez le réseau"],
 ];
@@ -83,6 +86,18 @@ export async function moderer(id: number, status: Statut, reponse: string | null
   if (!rows?.length) throw new Error("Modification refusée : compte administrateur requis");
 }
 export async function tableau() { return check(await (await sb()).rpc("tableau_admin")) as Tableau; }
+export interface Message { id: number; email: string; message: string; created_at: string }
+export async function envoyerMessage(email: string, message: string) {
+  const { error } = await (await sb()).rpc("envoyer_message", { p_email: email, p_message: message });
+  check({ data: null, error });
+}
+export async function messagesRecus() {
+  return check(await (await sb()).from("messages").select("*").order("created_at", { ascending: false }).limit(200)) as Message[];
+}
+export async function effacerMessage(id: number) {
+  const rows = check(await (await sb()).from("messages").delete().eq("id", id).select("id"));
+  if (!rows?.length) throw new Error("Suppression refusée : compte administrateur requis");
+}
 /** Compteur anonyme : ni compte, ni appareil, ni texte de recherche. */
 export function compterConsultation(natinf: number) {
   if (COMPTES_ACTIFS && navigator.onLine) void sb().then((c) => c.rpc("compter_consultation", { n: natinf })).catch(() => undefined);
