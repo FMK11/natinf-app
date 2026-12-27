@@ -1,0 +1,59 @@
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Etat, Fiches, Retour } from "@/components/commun";
+import { Button } from "@/components/ui/button";
+import type { Infraction } from "@/lib/data";
+import { useAsync, useBase } from "@/lib/hooks";
+import { createList, deleteList, getUserLists, importLists } from "@/lib/lists";
+import { Liens } from "./ParcourirPage";
+
+export function ListsPage() {
+  const { id } = useParams();
+  const { data: base, ...etat } = useBase();
+  const listes = useAsync(getUserLists, [id]);
+  const navigate = useNavigate();
+  const [nom, setNom] = useState("");
+  const [erreur, setErreur] = useState("");
+  if (!base || !listes.data) return <Etat {...etat} />;
+  const l = listes.data.find((x) => x.id === id);
+
+  if (l) return (
+    <div className="space-y-4">
+      <Retour to="/listes">Mes listes</Retour>
+      <h1>{l.name}</h1>
+      {l.natinfs.length
+        ? <Fiches items={l.natinfs.map((n) => base.get(n)).filter((x): x is Infraction => Boolean(x))} />
+        : <p className="text-sm text-muted-foreground">Liste vide. Ouvrez une fiche puis touchez « Ajouter à une liste ».</p>}
+      {l.id !== "favoris" && <Button variant="outline" onClick={async () => { if (confirm(`Supprimer la liste « ${l.name} » ?`)) { await deleteList(l.id); navigate("/listes"); } }}>Supprimer la liste</Button>}
+    </div>
+  );
+
+  const exporter = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(listes.data, null, 2)], { type: "application/json" }));
+    Object.assign(document.createElement("a"), { href: url, download: "listes-natinf.json" }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const importer = async (f?: File) => {
+    if (!f) return;
+    try { await importLists(await f.text()); setErreur(""); listes.reload(); }
+    catch (e) { setErreur(e instanceof SyntaxError ? "Ce fichier n'est pas un export de listes NAT-INF" : (e as Error).message); }
+  };
+  return (
+    <div className="space-y-6">
+      <h1>Mes listes</h1>
+      <Liens items={listes.data.map((x) => ({ to: `/listes/${x.id}`, titre: x.name, detail: `${x.natinfs.length} infraction${x.natinfs.length > 1 ? "s" : ""}` }))} />
+      <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (nom.trim()) { navigate(`/listes/${(await createList(nom)).id}`); setNom(""); } }}>
+        <input className="champ" aria-label="Nom de la nouvelle liste" placeholder="Nouvelle liste" maxLength={60} value={nom} onChange={(e) => setNom(e.target.value)} />
+        <Button type="submit" disabled={!nom.trim()}>Créer</Button>
+      </form>
+      <div className="space-y-3 text-sm text-muted-foreground">
+        <p>Les listes restent sur cet appareil. Exportez-les pour les copier sur un autre.</p>
+        <div className="flex gap-2 text-foreground">
+          <Button variant="outline" size="sm" onClick={exporter}>Exporter</Button>
+          <Button variant="outline" size="sm" asChild><label className="cursor-pointer focus-within:outline-2">Importer<input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { void importer(e.target.files?.[0]); e.target.value = ""; }} /></label></Button>
+        </div>
+        {erreur && <p role="alert" className="text-crime">{erreur}</p>}
+      </div>
+    </div>
+  );
+}

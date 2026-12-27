@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.98 0.003 255);
+  --foreground: oklch(0.23 0.015 260);
+  --card: oklch(0.995 0.001 255);
+  --muted: oklch(0.95 0.005 255);
+  --muted-foreground: oklch(0.47 0.015 260);
+  --border: oklch(0.89 0.007 255);
+  --primary: oklch(0.38 0.1 260);
+  --primary-foreground: oklch(0.985 0.002 255);
+  --contravention: oklch(0.46 0.08 215);
+  --delit: oklch(0.5 0.11 60);
+  --crime: oklch(0.48 0.16 25);
+}
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.2 0.012 262);
+  --foreground: oklch(0.94 0.004 255);
+  --card: oklch(0.235 0.013 262);
+  --muted: oklch(0.28 0.014 262);
+  --muted-foreground: oklch(0.73 0.012 258);
+  --border: oklch(0.33 0.014 262);
+  --primary: oklch(0.79 0.08 255);
+  --primary-foreground: oklch(0.2 0.02 262);
+  --contravention: oklch(0.8 0.07 215);
+  --delit: oklch(0.81 0.1 70);
+  --crime: oklch(0.76 0.12 25);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-contravention: var(--contravention);
+  --color-delit: var(--delit);
+  --color-crime: var(--crime);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  body { @apply bg-background text-foreground antialiased; }
+  h1 { @apply text-2xl font-semibold tracking-tight text-balance; }
+  h2 { @apply text-base font-semibold; }
+  ::selection { background: color-mix(in oklab, var(--primary) 25%, transparent); }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  a, button { @apply transition-colors duration-150 ease-out motion-reduce:transition-none; }
+}
+
+@utility panneau { @apply rounded-xl border border-border bg-card; }
+@utility champ { @apply h-11 w-full rounded-lg border border-border bg-card px-3 text-base focus-visible:outline-offset-0; }
+@utility lien { @apply text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary; }
+
+@media print { nav, .no-print { display: none !important; } }

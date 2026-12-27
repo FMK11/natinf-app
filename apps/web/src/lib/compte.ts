@@ -1,0 +1,78 @@
+import type { SupabaseClient, User } from "@supabase/supabase-js";
+
+const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+/** Sans ces deux variables, l'app fonctionne entièrement mais sans comptes. */
+export const COMPTES_ACTIFS = Boolean(URL_ && KEY);
+
+let client: Promise<SupabaseClient> | null = null;
+const sb = () => (client ??= import("@supabase/supabase-js").then((m) => m.createClient(URL_!, KEY!)));
+
+export interface Profil { pseudo: string; profession: string; nom: string | null; prenom: string | null }
+export type Statut = "pending" | "approved" | "rejected";
+export interface Suggestion {
+  id: number; natinf: number | null; type: string; message: string; status: Statut; reponse: string | null; created_at: string;
+  profils?: { pseudo: string; profession: string } | null;
+}
+export interface Tableau { comptes: number; suggestions: number; en_attente: number; consultations: number; top: { natinf: number; total: number }[] }
+
+const MESSAGES: [RegExp, string][] = [
+  [/invalid login/i, "Adresse ou mot de passe incorrect"],
+  [/already registered/i, "Un compte existe déjà avec cette adresse"],
+  [/not confirmed/i, "Adresse non confirmée : ouvrez le lien reçu par e-mail"],
+  [/password should be/i, "Mot de passe trop court"],
+  [/profils_pseudo_key|duplicate key/i, "Ce pseudo est déjà pris"],
+  [/rate limit/i, "Trop de tentatives, réessayez dans quelques minutes"],
+  [/fetch/i, "Connexion impossible, vérifiez le réseau"],
+];
+function check<T>(r: { data: T; error: { message: string } | null }): T {
+  if (r.error) throw new Error(MESSAGES.find(([re]) => re.test(r.error!.message))?.[1] ?? r.error.message);
+  return r.data;
+}
+
+export async function session(): Promise<{ user: User; profil: Profil | null; admin: boolean } | null> {
+  if (!COMPTES_ACTIFS) return null;
+  const c = await sb();
+  const user = (await c.auth.getSession()).data.session?.user;
+  if (!user) return null;
+  const [profil, admin] = await Promise.all([
+    c.from("profils").select("pseudo,profession,nom,prenom").eq("user_id", user.id).maybeSingle().then(check),
+    c.from("admins").select("user_id").eq("user_id", user.id).maybeSingle().then(check),
+  ]);
+  return { user, profil: profil as Profil | null, admin: Boolean(admin) };
+}
+/** Renvoie false si l'adresse doit d'abord être confirmée. */
+export async function inscrire(email: string, password: string) {
+  return Boolean(check(await (await sb()).auth.signUp({ email, password })).session);
+}
+export async function connecter(email: string, password: string) {
+  const { error } = await (await sb()).auth.signInWithPassword({ email, password });
+  check({ data: null, error });
+}
+export async function deconnecter() { await (await sb()).auth.signOut(); }
+export async function enregistrerProfil(userId: string, p: Profil) {
+  check(await (await sb()).from("profils").upsert({ user_id: userId, ...p }));
+}
+export async function supprimerCompte() {
+  const c = await sb();
+  check(await c.rpc("supprimer_mon_compte"));
+  await c.auth.signOut({ scope: "local" });
+}
+export async function envoyerSuggestion(s: { natinf: number | null; type: string; message: string }) {
+  check(await (await sb()).from("suggestions").insert(s));
+}
+export async function mesSuggestions(userId: string) {
+  return check(await (await sb()).from("suggestions").select("*").eq("user_id", userId).order("created_at", { ascending: false })) as Suggestion[];
+}
+export async function toutesSuggestions() {
+  return check(await (await sb()).from("suggestions").select("*,profils(pseudo,profession)").order("created_at", { ascending: false }).limit(200)) as Suggestion[];
+}
+export async function moderer(id: number, status: Statut, reponse: string | null) {
+  const rows = check(await (await sb()).from("suggestions").update({ status, reponse }).eq("id", id).select("id"));
+  if (!rows?.length) throw new Error("Modification refusée : compte administrateur requis");
+}
+export async function tableau() { return check(await (await sb()).rpc("tableau_admin")) as Tableau; }
+/** Compteur anonyme : ni compte, ni appareil, ni texte de recherche. */
+export function compterConsultation(natinf: number) {
+  if (COMPTES_ACTIFS && navigator.onLine) void sb().then((c) => c.rpc("compter_consultation", { n: natinf })).catch(() => undefined);
+}

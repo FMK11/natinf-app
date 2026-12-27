@@ -1,0 +1,128 @@
+name: Mise à jour et publication
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *" # chaque nuit
+    - cron: "47 * * * *" # chaque heure, seulement si une panne est notée
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+jobs:
+  # Passage horaire : relit la panne notée dans veille.json et ne relance que si le réseau est revenu.
+  verifier:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      go: ${{ steps.etat.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: apps/web/public/data/veille.json
+          sparse-checkout-cone-mode: false
+      - id: etat
+        env:
+          HORAIRE: ${{ github.event.schedule == '47 * * * *' }}
+        run: |
+          go=true
+          if [ "$HORAIRE" = "true" ]; then
+            pannes=$(jq -r '(.pannes // []) | map(.source) | join(" ")' apps/web/public/data/veille.json)
+            go=false
+            case "$pannes" in *DILA*) curl -sfI -m 30 https://echanges.dila.gouv.fr/OPENDATA/LEGI/ >/dev/null && go=true ;; esac
+            case "$pannes" in *data.gouv.fr*) curl -sf -m 30 -o /dev/null https://www.data.gouv.fr/api/1/site/ && go=true ;; esac
+            echo "Pannes notées : ${pannes:-aucune}. Relance : $go"
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
+  publier:
+    needs: verifier
+    if: needs.verifier.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @natinf/web
+        working-directory: .
+
+      # Une source en panne ne bloque pas la publication : l'app garde les dernières données valides.
+      - name: Liste NATINF (data.gouv.fr)
+        id: natinf
+        timeout-minutes: 25
+        continue-on-error: true
+        run: node scripts/sync-natinf.ts
+      - name: Textes de loi (DILA, base LEGI)
+        id: textes
+        timeout-minutes: 50
+        continue-on-error: true
+        run: node scripts/sync-textes.ts
+      - name: Veille juridique
+        env:
+          NATINF: ${{ steps.natinf.outcome }}
+          TEXTES: ${{ steps.textes.outcome }}
+        run: |
+          pannes=""
+          [ "$NATINF" = "success" ] || pannes="data.gouv.fr"
+          [ "$TEXTES" = "success" ] || pannes="${pannes:+$pannes,}DILA"
+          [ -z "$pannes" ] || echo "::warning::Source en panne : $pannes. Notée, nouvel essai chaque heure."
+          node scripts/veille.ts "--pannes=$pannes"
+
+      - name: Contrôle des données
+        run: node --test tests/donnees.test.ts tests/telecharger.test.ts
+      # La nuit, un changement de loi peut faire échouer ce test : l'app est publiée quand même, avec son alerte « à revérifier ».
+      - name: Contrôle des calculateurs
+        continue-on-error: ${{ github.event_name == 'schedule' }}
+        run: node --test tests/calculs.test.ts
+      - run: pnpm build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+
+      - name: Conserver les données
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/public/data
+          git diff --cached --quiet || { git commit -m "Données officielles du $(date +%F)"; git pull --rebase; git push; }
+
+      - name: Ticket de veille
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh issue list --state open --search "Veille juridique in:title" --json number --jq '.[0].number // empty')
+          if [ -s veille.md ]; then
+            if [ -n "$n" ]; then gh issue edit "$n" --body-file veille.md; else gh issue create --title "Veille juridique : contenus à revérifier" --body-file veille.md; fi
+          elif [ -n "$n" ]; then gh issue close "$n" --comment "Plus aucun écart avec les sources officielles."; fi
+
+      # Un projet Supabase gratuit s'endort après une semaine sans activité.
+      - name: Garder la base des comptes active
+        if: ${{ vars.SUPABASE_URL != '' }}
+        continue-on-error: true
+        run: curl -sf "${{ vars.SUPABASE_URL }}/rest/v1/rpc/compter_consultation" -H "apikey:${{ vars.SUPABASE_ANON_KEY }}" -H "Content-Type:application/json" -d '{"n":0}'
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "NAT-INF, infractions et textes",
+  "short_name": "NAT-INF",
+  "description": "Recherche des infractions NATINF et de leurs textes, même hors ligne",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f9fb",
+  "theme_color": "#1d3a6b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

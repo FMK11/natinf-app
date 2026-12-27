@@ -1,0 +1,37 @@
+import { ARevoir, Etat } from "@/components/commun";
+import { dateFr } from "@/lib/data";
+import { useBase } from "@/lib/hooks";
+
+export function SourcesPage() {
+  const { data: base, ...etat } = useBase();
+  if (!base) return <Etat {...etat} />;
+  const v = base.veille;
+  const jours = Math.floor((Date.now() - +new Date(v.controleLe)) / 864e5);
+  const lignes: [string, string][] = [
+    ["Dernier contrôle automatique", dateFr(v.controleLe)],
+    ["Liste NATINF publiée le", dateFr(v.natinfPublieLe)],
+    ["Textes de loi à jour au", v.textesAu ? dateFr(v.textesAu) : "Non chargés"],
+    ["Contenus relus le", dateFr(v.verifieLe)],
+  ];
+  return (
+    <div className="space-y-8">
+      <h1>Sources et veille</h1>
+      {jours > 14 && <p role="alert" className="rounded-xl border border-delit/50 bg-delit/10 p-4 text-sm">Aucun contrôle depuis {jours} jours. Connectez-vous à internet pour actualiser. Si le message reste, vérifiez sur Légifrance.</p>}
+      {v.pannes?.map((p) => <p key={p.source} role="status" className="panneau p-4 text-sm">Source « {p.source} » injoignable depuis le {dateFr(p.depuis)}. La dernière version valide reste affichée, le robot réessaie chaque heure.</p>)}
+      <dl className="panneau divide-y divide-border text-sm">
+        {lignes.map(([k, x]) => <div key={k} className="flex justify-between gap-4 px-4 py-3"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-medium tabular-nums">{x}</dd></div>)}
+      </dl>
+      {v.alertes.length ? <ARevoir alertes={v.alertes} /> : <p className="text-sm">Aucun écart entre les contenus de l'app et les sources officielles.</p>}
+      <section className="max-w-prose space-y-3 text-sm leading-relaxed">
+        <h2>Comment ça marche</h2>
+        <p>Chaque jour, un robot compare les codes et les articles utilisés par les mémentos et les outils aux publications officielles. Si l'une change, le contenu concerné est signalé dans l'app jusqu'à sa relecture.</p>
+        <h2>Sources</h2>
+        <ul className="space-y-1">
+          <li><a className="lien" href="https://www.data.gouv.fr/datasets/liste-des-infractions-en-vigueur-de-la-nomenclature-natinf" target="_blank" rel="noreferrer">Liste NATINF</a>, ministère de la Justice, Licence Ouverte 2.0</li>
+          <li><a className="lien" href="https://echanges.dila.gouv.fr/OPENDATA/LEGI/" target="_blank" rel="noreferrer">Base LEGI de Légifrance</a>, DILA, Licence Ouverte 2.0</li>
+          <li><a className="lien" href="https://www.courdecassation.fr/recherche-judilibre" target="_blank" rel="noreferrer">Judilibre</a>, Cour de cassation (lien de recherche)</li>
+        </ul>
+      </section>
+    </div>
+  );
+}

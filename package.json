@@ -1,0 +1,12 @@
+{
+  "name": "natinf-app",
+  "private": true,
+  "packageManager": "pnpm@9.12.0",
+  "scripts": {
+    "dev": "pnpm --filter @natinf/web dev",
+    "build": "pnpm --filter @natinf/web build",
+    "test": "pnpm --filter @natinf/web test",
+    "sync": "pnpm --filter @natinf/web sync",
+    "veille:valider": "pnpm --filter @natinf/web veille:valider"
+  }
+}

@@ -1,0 +1,135 @@
+import { CODES, parseRefs, shardOf, SHARDS, type ArticleRef } from "./articles";
+import type { Alerte, ChangesFile, NatinfFile, Nature, Row, Texte, VeilleFile } from "./types";
+
+export interface Infraction { natinf: number; nature: Nature; classe: number; qualification: string; definition: string; repression: string }
+
+const BASE = `${import.meta.env.BASE_URL}data/`;
+async function json<T>(path: string): Promise<T> {
+  const res = await fetch(BASE + path);
+  if (!res.ok) throw new Error(`Données indisponibles (${path}). Vérifiez la connexion puis réessayez.`);
+  return res.json() as Promise<T>;
+}
+
+export const toInfraction = (r: Row): Infraction => ({ natinf: r[0], nature: r[1], classe: r[2], qualification: r[3], definition: r[4], repression: r[5] });
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+
+export interface Base {
+  titre: string;
+  publieLe: string;
+  veille: VeilleFile;
+  rows: Row[];
+  get(n: number): Infraction | undefined;
+  search(q: string, nature?: Nature, motifs?: string[]): Infraction[];
+  alertes(usage: string): Alerte[];
+}
+
+const SYNONYMES: Record<string, string> = {
+  ALCOOLEMIE: "ALCOOL", DROGUE: "STUPEFIANT", CANNABIS: "STUPEFIANT", PORTABLE: "TELEPHONE", MOBILE: "TELEPHONE",
+  VOITURE: "VEHICULE", MOTO: "MOTOCYCLETTE", SCOOTER: "CYCLOMOTEUR", POUBELLE: "ORDURE", CAMBRIOLAGE: "VOL", INSULTE: "OUTRAGE",
+};
+const VIDES = new Set(["DE", "DU", "DES", "LA", "LE", "LES", "UN", "UNE", "ET", "OU", "AU", "AUX", "EN", "SUR", "PAR", "D", "L", "A"]);
+
+function build(file: NatinfFile, veille: VeilleFile): Base {
+  const rows = file.rows;
+  const index = new Map(rows.map((r) => [r[0], r]));
+  const mots = rows.map((r) => ` ${plain(r[3]).replace(/[^A-Z0-9,]+/g, " ")} `);
+  // « ART.R.413-14 » et « r413-14 » deviennent tous deux « R413-14 »
+  const arts = rows.map((r) => ` ${`${r[4]} ${r[5]}`.replace(/ART\./g, "").replace(/([LRDA])\./g, "$1").replace(/[,;]/g, " ")} `);
+  const correspond = (i: number, m: string) =>
+    m.startsWith("C.") ? arts[i].includes(`${m}`) : mots[i].includes(` ${m}`);
+
+  return {
+    titre: file.titre, publieLe: file.publieLe, veille, rows,
+    get: (n) => { const r = index.get(n); return r && toInfraction(r); },
+    alertes: (usage) => veille.alertes.filter((a) => a.usages.includes(usage) || (a.type === "natinf" && usage === `natinf:${a.ref}`)),
+    search(q, nature, motifs) {
+      const brut = plain(q).trim();
+      const numero = /^(?:NATINF\s*)?(\d{1,6})$/.exec(brut)?.[1];
+      const article = /^(?:ART(?:ICLE)?\.?\s*)?([LRDA]\.?\s?\d[\d-]*|\d+-[\d-]+)$/.exec(brut)?.[1].replace(/[.\s]/g, "");
+      const termes = brut.split(/[^A-Z0-9,]+/).filter((t) => t && !VIDES.has(t))
+        .map((t) => { const s = t.length > 3 ? t.replace(/[SX]$/, "") : t; return SYNONYMES[t] ?? SYNONYMES[s] ?? s; });
+      const out: { r: Row; s: number }[] = [];
+      rows.forEach((r, i) => {
+        if (nature && r[1] !== nature) return;
+        if (motifs?.length && !motifs.some((m) => correspond(i, m))) return;
+        let s = 1;
+        if (numero) {
+          const n = String(r[0]);
+          if (n !== numero && !n.startsWith(numero)) return;
+          s = n === numero ? 100 : 10 - n.length;
+        } else if (article) {
+          if (arts[i].includes(` ${article} `)) s = 20;
+          else if (arts[i].includes(` ${article}-`)) s = 10;
+          else return;
+          s -= r[3].length / 400;
+        } else if (termes.length) {
+          if (!termes.every((t) => mots[i].includes(` ${t}`))) return;
+          s = 50 - r[3].length / 20 + (mots[i].startsWith(` ${termes[0]}`) ? 8 : 0) + (/C\.ROUTE|C\.PENAL/.test(r[4]) ? 4 : 0) - (/^ RECIDIVE/.test(mots[i]) ? 10 : 0);
+        }
+        out.push({ r, s });
+      });
+      if (brut) out.sort((a, b) => b.s - a.s);
+      return out.map((o) => toInfraction(o.r));
+    },
+  };
+}
+
+let base: Promise<Base> | null = null;
+/** La veille, toute petite, donne la date du fichier : la liste n'est retéléchargée que si elle a changé. */
+export function getBase(): Promise<Base> {
+  base ??= json<VeilleFile>("veille.json")
+    .then(async (v) => build(await json<NatinfFile>(`natinf.json?v=${v.natinfPublieLe}`), v))
+    .catch((e: unknown) => { base = null; throw e; });
+  return base;
+}
+
+/** À la première visite, les données arrivent avant le service worker : on les redemande pour qu'il les garde. */
+export async function garderHorsLigne() {
+  const b = await getBase();
+  await Promise.all([json("veille.json"), json(`natinf.json?v=${b.veille.natinfPublieLe}`), json("changements.json")]);
+}
+
+export const getChangements = () => json<ChangesFile>("changements.json");
+
+export interface ArticleTexte extends ArticleRef { texte?: Texte; url: string }
+const lienArticle = (a: ArticleRef, t?: Texte) =>
+  t?.id ? `https://www.legifrance.gouv.fr/codes/article_lc/${t.id}`
+    : `https://www.legifrance.gouv.fr/search/all?tab_selection=all&searchField=ALL&query=${encodeURIComponent(`${a.codeName} article ${a.numero}`)}`;
+
+async function getTexte(a: ArticleRef): Promise<ArticleTexte> {
+  if (!a.code) return { ...a, url: lienArticle(a) };
+  const shard = await json<Record<string, Texte>>(`textes/${shardOf(a.key)}.json`).catch(() => ({}) as Record<string, Texte>);
+  return { ...a, texte: shard[a.key], url: lienArticle(a, shard[a.key]) };
+}
+export const getTextes = (raw: string) => Promise.all(parseRefs(raw).map(getTexte));
+
+const ARRETES_NOMS: Record<string, string> = { "ARRETE-RADARS": "Arrêté du 4 juin 2009, cinémomètres", "ARRETE-ETHYLOMETRES": "Arrêté du 8 juillet 2003, éthylomètres" };
+/** Textes d'après leur clé, ex. « C.ROUTE:L413-1 ». */
+export const getTextesParCle = (cles: readonly string[]) => Promise.all(cles.map((key) => {
+  const [code, numero] = key.split(":");
+  return getTexte({ key, code, numero, codeName: CODES[code] ?? ARRETES_NOMS[code] ?? code });
+}));
+
+export async function telechargerTextes(progress: (pct: number) => void) {
+  const todo = Array.from({ length: SHARDS }, (_, i) => i);
+  let done = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let i = todo.shift(); i !== undefined; i = todo.shift()) {
+      await json(`textes/${i}.json`);
+      progress(Math.round((++done / SHARDS) * 100));
+    }
+  }));
+  localStorage.setItem("natinf-textes", new Date().toISOString());
+}
+
+export const formulePv = (d: Infraction) =>
+  `NATINF ${d.natinf} : ${d.qualification}. Faits prévus par ${d.definition || "(non précisé)"} et réprimés par ${d.repression || "(non précisé)"}`;
+
+export const libelleNature = (n: Nature, classe: number) =>
+  n === "contravention" ? !classe ? "Contravention" : `Contravention ${classe}${classe === 1 ? "re" : "e"} classe` : n === "delit" ? "Délit" : n === "crime" ? "Crime" : "Autre";
+
+/** Art. 131-13 du code pénal, surveillé par la veille. */
+export const AMENDE_MAX: Record<number, number> = { 1: 38, 2: 150, 3: 450, 4: 750, 5: 1500 };
+
+/** Une date seule est lue en UTC, sinon elle recule d'un jour aux Antilles et en Guyane. */
+export const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", ...(iso.length === 10 ? { timeZone: "UTC" } : {}) });
