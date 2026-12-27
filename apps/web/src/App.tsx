@@ -53,7 +53,7 @@ function BoutonCompte() {
   if (!s) return (
     <>
       <Button size="sm" variant="outline" className="hidden lg:inline-flex" asChild><Link to="/compte?creer=1">Créer un compte</Link></Button>
-      <Button size="sm" variant="or" asChild><Link to="/compte"><CircleUserRound className="size-4" />Connexion</Link></Button>
+      <Button size="sm" variant="or" asChild><Link to="/compte"><CircleUserRound className="size-4 max-[359px]:hidden" />Connexion</Link></Button>
     </>
   );
   const nom = s.profil?.pseudo ?? s.user.email ?? "Compte";
@@ -94,7 +94,7 @@ export default function App() {
         <header className="no-print sticky top-0 z-10 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-6">
-              <Link to="/" aria-label="NAT-INF, accueil" className="flex items-center gap-2.5 font-titre text-xl font-semibold"><Logo className="size-10" />NAT-INF</Link>
+              <Link to="/" aria-label="NAT-INF, accueil" className="flex items-center gap-2 whitespace-nowrap font-titre text-lg font-semibold min-[360px]:gap-2.5 min-[360px]:text-xl"><Logo className="size-9 min-[360px]:size-10" />NAT-INF</Link>
               <Navigation />
             </div>
             <div className="flex items-center gap-1 sm:gap-2">
