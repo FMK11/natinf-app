@@ -3,6 +3,7 @@ import { Download, Printer } from "lucide-react";
 import { ARevoir, Etat, Fiches, Liens, Retour } from "@/components/commun";
 import { Button } from "@/components/ui/button";
 import { icone } from "@/data/icones";
+import { exporter } from "@/lib/exports";
 import { useBase } from "@/lib/hooks";
 import { useMementos } from "@/lib/mementos";
 import type { Infraction } from "@/lib/data";
@@ -30,7 +31,7 @@ export function MementosPage() {
       {base ? <>
         <ARevoir alertes={base.alertes(`memento:${m.id}`).filter((a) => a.type !== "natinf" || m.natinfs.includes(Number(a.ref)))} />
         <div className="no-print flex gap-2">
-          <Button onClick={async () => (await import("@/lib/pdf")).pdfMemento(m.id, m.title, items, base.publieLe)}><Download className="size-4" />PDF</Button>
+          <Button onClick={() => exporter(async () => (await import("@/lib/pdf")).pdfMemento(m.id, m.title, items, base.publieLe))}><Download className="size-4" />PDF</Button>
           <Button variant="outline" onClick={() => print()}><Printer className="size-4" />Imprimer</Button>
         </div>
         <Fiches items={items} />

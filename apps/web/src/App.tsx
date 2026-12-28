@@ -1,14 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { HashRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { BookOpen, Calculator, CircleUserRound, Download, Inbox, LayoutGrid, List, Moon, Search, Sun, WifiOff } from "lucide-react";
+import { HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { BookOpen, BookText, Calculator, CircleUserRound, Download, Inbox, LayoutGrid, Moon, Search, Sun, WifiOff } from "lucide-react";
 import { BandeauMaj } from "@/components/maj";
 import { Dialogue } from "@/components/dialogue";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
+import { useAlertes, verifierListes } from "@/lib/alertes";
 import { COMPTES_ACTIFS } from "@/lib/compte";
 import { useEnLigne } from "@/lib/hooks";
 import { installer, useInstallable } from "@/lib/installation";
+import { useListesCommunes, useMementos } from "@/lib/mementos";
 import { SessionProvider, useSession } from "@/lib/session";
+import { veillerSauvegarde } from "@/lib/sauvegarde";
+import { proposerMenage } from "@/lib/stockage";
 import { SearchPage } from "@/pages/SearchPage";
 import { InfractionPage } from "@/pages/InfractionPage";
 import { ParcourirPage } from "@/pages/ParcourirPage";
@@ -19,7 +23,10 @@ import { PlusPage } from "@/pages/PlusPage";
 import { ContactPage } from "@/pages/ContactPage";
 import { ConfidentialitePage } from "@/pages/ConfidentialitePage";
 import { SourcesPage } from "@/pages/SourcesPage";
-import { CodesPage, DictionnairePage } from "@/pages/DocumentsPages";
+import { AstreintesPage, CarnetPage, DossiersPage, NotesPage } from "@/pages/CarnetPages";
+import { ComparerPage } from "@/pages/ComparerPage";
+import { StockagePage } from "@/pages/StockagePage";
+import { CodePage, CodesPage, DefinitionPage, DictionnairePage } from "@/pages/DocumentsPages";
 import { ChangementsPage } from "@/pages/ChangementsPage";
 import { StatsPage } from "@/pages/StatsPage";
 import { AccountPage } from "@/pages/AccountPage";
@@ -29,25 +36,38 @@ const ONGLETS = [
   { to: "/", label: "Recherche", icon: Search },
   { to: "/mementos", label: "Mémentos", icon: BookOpen },
   { to: "/outils", label: "Outils", icon: Calculator },
-  { to: "/listes", label: "Listes", icon: List },
+  { to: "/carnet", label: "Carnet", icon: BookText },
   { to: "/plus", label: "Plus", icon: LayoutGrid },
 ];
 
+const DANS_CARNET = /^\/(carnet|listes|dossiers|astreintes|notes|comparer|stockage)/;
 function Navigation() {
+  const { pathname } = useLocation(), alertes = useAlertes().length;
   return (
     <nav aria-label="Navigation principale" className="max-md:verre fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 rounded-full p-1 md:static md:p-0">
       <ul className="flex md:gap-1">
         {ONGLETS.map(({ to, label, icon: Icon }) => (
           <li key={to} className="flex-1 md:flex-none">
-            <NavLink to={to} className="group flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium text-foreground/75 hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:bg-foreground/10 aria-[current=page]:text-foreground md:h-10 md:px-3.5 md:text-[0.9375rem] md:hover:bg-foreground/8 md:aria-[current=page]:bg-bouton md:aria-[current=page]:text-bouton-texte">
+            <Link to={to} aria-label={to === "/carnet" && alertes ? `${label}, ${alertes} changement${alertes > 1 ? "s" : ""} à lire` : undefined} aria-current={(to === "/carnet" ? DANS_CARNET.test(pathname) : to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`)) ? "page" : undefined} className="relative group flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium text-foreground/75 hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:bg-foreground/10 aria-[current=page]:text-foreground md:h-10 md:px-3.5 md:text-[0.9375rem] md:hover:bg-foreground/8 md:aria-[current=page]:bg-bouton md:aria-[current=page]:text-bouton-texte">
               <span className="grid place-items-center md:hidden"><Icon className="size-5" strokeWidth={1.75} /></span>
               {label}
-            </NavLink>
+              {to === "/carnet" && alertes > 0 && <span aria-hidden="true" className="absolute right-[calc(50%-1.5rem)] top-1 size-2.5 rounded-full border-2 border-background bg-(--crime) md:right-1.5 md:top-1.5" />}
+            </Link>
           </li>
         ))}
       </ul>
     </nav>
   );
+}
+
+/** Au lancement : changements officiels dans les listes, puis proposition de ménage. Rien ne s'affiche s'il n'y a rien à dire. */
+function Veilleur() {
+  const { data: s, loading } = useSession(), { items, charge } = useMementos(), { items: communes, charge: communesPretes } = useListesCommunes(), navigate = useNavigate();
+  const admin = Boolean(s?.admin), pret = !loading && (!admin || (charge && communesPretes));
+  useEffect(() => { if (pret) { const t = setTimeout(() => void verifierListes(admin ? items : [], admin ? communes : []).catch(() => undefined), 1500); return () => clearTimeout(t); } }, [pret, admin, items, communes]);
+  useEffect(() => { const t = setTimeout(() => void veillerSauvegarde().catch(() => undefined), 8000); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => void proposerMenage(() => navigate("/stockage")).catch(() => undefined), 20_000); return () => clearTimeout(t); }, [navigate]);
+  return null;
 }
 
 /** Dans l'en-tête tant que l'app n'est pas installée. */
@@ -131,6 +151,7 @@ export default function App() {
             <p className="flex flex-wrap gap-x-5 gap-y-2"><Link to="/sources" className="hover:text-foreground">Sources et veille</Link><Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link><Link to="/contact" className="hover:text-foreground">Contact</Link></p>
           </footer>
         </div>
+        <Veilleur />
         <Dialogue />
       </SessionProvider>
     </HashRouter>
@@ -146,8 +167,16 @@ const Contenu = () => (
       <Route path="/mementos/:id?" element={<MementosPage />} />
       <Route path="/outils/:outil?" element={<ToolsPage />} />
       <Route path="/listes/:id?" element={<ListsPage />} />
+      <Route path="/carnet" element={<CarnetPage />} />
+      <Route path="/dossiers/:id?" element={<DossiersPage />} />
+      <Route path="/astreintes/:id?" element={<AstreintesPage />} />
+      <Route path="/notes" element={<NotesPage />} />
+      <Route path="/comparer/:a?/:b?" element={<ComparerPage />} />
+      <Route path="/stockage" element={<StockagePage />} />
       <Route path="/codes" element={<CodesPage />} />
+      <Route path="/codes/:nom" element={<CodePage />} />
       <Route path="/dictionnaire" element={<DictionnairePage />} />
+      <Route path="/dictionnaire/:page" element={<DefinitionPage />} />
       <Route path="/plus" element={<PlusPage />} />
       <Route path="/sources" element={<SourcesPage />} />
       <Route path="/changements" element={<ChangementsPage />} />

@@ -35,6 +35,7 @@ export function SourcesPage() {
           <li><a className="lien" href="https://codes.droit.org/" target="_blank" rel="noreferrer">codes.droit.org</a> : codes en PDF (liens directs)</li>
           <li><a className="lien" href="https://www.dictionnaire-juridique.com/" target="_blank" rel="noreferrer">Dictionnaire juridique</a> de Serge Braudo (index et liens)</li>
           <li><a className="lien" href="https://huggingface.co/intfloat/multilingual-e5-small" target="_blank" rel="noreferrer">multilingual-e5-small</a>, licence MIT : modèle de la recherche par IA</li>
+          <li><a className="lien" href="https://huggingface.co/onnx-community/whisper-base" target="_blank" rel="noreferrer">Whisper base</a>, licence Apache 2.0 : modèle de la dictée</li>
         </ul>
       </section>
     </div>

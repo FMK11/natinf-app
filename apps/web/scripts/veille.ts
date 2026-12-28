@@ -6,7 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { shardOf } from "../src/lib/articles.ts";
+import { shardOf, SHARDS } from "../src/lib/articles.ts";
 import { codesSuivis } from "../src/data/contenus.ts";
 import { ARTICLES_OUTILS, SOURCES, SOURCES_MESURES } from "../src/data/outils.ts";
 import type { Alerte, NatinfFile, Texte, VeilleFile } from "../src/lib/types.ts";
@@ -72,6 +72,13 @@ const out: VeilleFile = {
   controleLe: pannes.length && avant ? avant.controleLe : today, natinfPublieLe: natinf.publieLe, verifieLe: ref.verifieLe, alertes,
   textesAu: d ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null,
 };
+// Articles changés depuis 120 jours ou dont une nouvelle version est votée : l'app y cherche les alertes des listes, sans relire tous les textes.
+const depuis = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), recents: Record<string, string> = {};
+for (let i = 0; i < SHARDS; i++) for (const [k, t] of Object.entries(read<Record<string, Texte>>(`public/data/textes/${i}.json`))) {
+  const d = t.next ?? (t.debut >= depuis ? t.debut : undefined);
+  if (d) recents[k] = d;
+}
+writeFileSync(url("public/data/recents.json"), JSON.stringify(recents));
 writeFileSync(url("public/data/veille.json"), JSON.stringify(out));
 writeFileSync(url("veille.md"), longues.map((p) => `Source « ${p.source} » injoignable depuis le ${p.depuis}. Le robot réessaie chaque heure, l'app garde la dernière version valide.\n\n`).join("") + (alertes.length
   ? `La veille a trouvé ${alertes.length} écart(s) avec les sources officielles. Les contenus concernés sont marqués « à revérifier » dans l'app.\n\n` +

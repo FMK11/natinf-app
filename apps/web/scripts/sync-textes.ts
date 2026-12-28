@@ -7,12 +7,15 @@ import { telecharger, telechargerTout } from "./telecharger.ts";
 import { createGunzip } from "node:zlib";
 import { Readable } from "node:stream";
 import { CODES, normNum, parseRefs, shardOf, SHARDS } from "../src/lib/articles.ts";
-import type { NatinfFile, Texte } from "../src/lib/types.ts";
+import type { Ancien, NatinfFile, Texte } from "../src/lib/types.ts";
 import { ARRETES, ARTICLES_OUTILS } from "../src/data/outils.ts";
 
 const BASE = "https://echanges.dila.gouv.fr/OPENDATA/LEGI/";
 const DIR = new URL("../public/data/textes/", import.meta.url);
 const STATE = new URL("etat.json", DIR);
+/** Versions passées, pour lire un article à la date des faits. Au-delà de 10 ans, l'app renvoie à Légifrance. */
+const ANCIENS = new URL("../public/data/textes-anciens/", import.meta.url);
+const ANS = 10;
 
 const natinf = JSON.parse(readFileSync(new URL("../public/data/natinf.json", import.meta.url), "utf8")) as NatinfFile;
 const wanted = new Set<string>(ARTICLES_OUTILS);
@@ -20,8 +23,10 @@ for (const r of natinf.rows) for (const a of [...parseRefs(r[4]), ...parseRefs(r
 
 const byTitle = new Map(Object.entries(CODES).map(([k, v]) => [v.toLowerCase(), k]));
 const store = new Map<string, Texte>();
+const anciens = new Map<string, Map<string, Ancien>>();
 const seenTitles = new Set<string>();
 const today = new Date().toISOString().slice(0, 10);
+const seuil = `${Number(today.slice(0, 4)) - ANS}${today.slice(4)}`;
 
 const tag = (x: string, t: string) => x.match(new RegExp(`<${t}>([^<]*)</${t}>`))?.[1] ?? "";
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -46,6 +51,11 @@ function onArticle(xml: string) {
   if (!wanted.has(key)) return;
   const id = tag(xml, "ID"), etat = tag(xml, "ETAT"), debut = tag(xml, "DATE_DEBUT"), fin = tag(xml, "DATE_FIN");
   const cur = store.get(key);
+  // Une version « mort-née » n'a jamais été en vigueur. Un même identifiant relu remplace le précédent.
+  if (!/MORT_NE|ANNULE/.test(etat) && debut < fin && fin <= today && fin > seuil) {
+    if (!anciens.has(key)) anciens.set(key, new Map());
+    anciens.get(key)!.set(id, { id, debut, fin, texte: toText(xml) });
+  } else anciens.get(key)?.delete(id);
   // Un article en vigueur dont l'abrogation est déjà votée est à l'état ABROGE_DIFF : les dates font foi.
   if (/^(VIGUEUR|ABROGE_DIFF|MODIFIE|ABROGE)/.test(etat) && debut <= today && (!fin || fin > today)) {
     if (!cur?.texte || debut >= cur.debut)
@@ -101,14 +111,16 @@ const daily = names.filter((n) => /^LEGI_/.test(n)).sort();
 if (!full) throw new Error("Archive LEGI complète introuvable");
 
 mkdirSync(DIR, { recursive: true });
-const state = existsSync(STATE) ? (JSON.parse(readFileSync(STATE, "utf8")) as { dernier: string; cites: string[] }) : null;
+const state = existsSync(STATE) ? (JSON.parse(readFileSync(STATE, "utf8")) as { dernier: string; cites: string[]; anciens?: number }) : null;
 // Trou dans les archives quotidiennes, ou nouveaux articles cités : on repart de l'archive complète.
 const missing = state ? [...wanted].filter((k) => !new Set(state.cites).has(k)) : [];
-const incremental = state && !missing.length && daily.length > 0 && stamp(daily[0]) <= state.dernier;
+const incremental = state && state.anciens === ANS && !missing.length && daily.length > 0 && stamp(daily[0]) <= state.dernier;
 let from = stamp(full);
 if (incremental) {
   for (const f of readdirSync(DIR)) if (/^\d+\.json$/.test(f))
     for (const [k, v] of Object.entries(JSON.parse(readFileSync(new URL(f, DIR), "utf8")) as Record<string, Texte>)) store.set(k, v);
+  for (const f of existsSync(ANCIENS) ? readdirSync(ANCIENS) : [])
+    for (const [k, v] of Object.entries(JSON.parse(readFileSync(new URL(f, ANCIENS), "utf8")) as Record<string, Ancien[]>)) anciens.set(k, new Map(v.map((a) => [a.id, a])));
   from = state.dernier;
 } else await readArchive(full);
 
@@ -118,8 +130,15 @@ for (const n of todo) await readArchive(n);
 const shards: Record<string, Texte>[] = Array.from({ length: SHARDS }, () => ({}));
 for (const k of [...store.keys()].sort()) if (wanted.has(k) && store.get(k)!.texte) shards[shardOf(k)][k] = store.get(k)!;
 shards.forEach((s, i) => writeFileSync(new URL(`${i}.json`, DIR), JSON.stringify(s)));
+mkdirSync(ANCIENS, { recursive: true });
+const passes: Record<string, Ancien[]>[] = Array.from({ length: SHARDS }, () => ({}));
+for (const k of [...anciens.keys()].sort()) {
+  const v = [...anciens.get(k)!.values()].filter((a) => a.fin > seuil && a.texte).sort((a, b) => (a.debut < b.debut ? 1 : -1));
+  if (wanted.has(k) && v.length) passes[shardOf(k)][k] = v;
+}
+passes.forEach((s, i) => writeFileSync(new URL(`${i}.json`, ANCIENS), JSON.stringify(s)));
 const dernier = todo.length ? stamp(todo.at(-1)!) : from;
-writeFileSync(STATE, JSON.stringify({ dernier, cites: [...wanted].sort() }));
+writeFileSync(STATE, JSON.stringify({ dernier, cites: [...wanted].sort(), anciens: ANS }));
 
 const absent = Object.values(CODES).filter((c) => !incremental && !seenTitles.has(c.toLowerCase()));
 if (absent.length) console.warn("Codes non trouvés dans LEGI :", absent.join(", "));

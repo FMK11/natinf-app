@@ -96,26 +96,28 @@ export async function tableau(jours: number): Promise<Tableau & { fixe?: boolean
 }
 
 interface LigneMemento { id: string; titre: string; sous_titre: string; natinfs: number[] }
+/** Deux tables de même forme : mementos.sql et listes.sql. */
+export type Selection = "mementos" | "listes";
 /** Lecture publique, sans charger la bibliothèque des comptes. `null` : pas de base, ou table pas encore créée. */
-export async function lireMementos(): Promise<Memento[] | null> {
+export async function lireSelections(table: Selection): Promise<Memento[] | null> {
   if (!COMPTES_ACTIFS) return null;
-  const r = await fetch(`${URL_}/rest/v1/mementos?select=id,titre,sous_titre,natinfs&order=ordre,titre`, { headers: { apikey: KEY! } });
+  const r = await fetch(`${URL_}/rest/v1/${table}?select=id,titre,sous_titre,natinfs&order=ordre,titre`, { headers: { apikey: KEY! } });
   if (r.status === 404) return null;
-  if (!r.ok) throw new Error("Mémentos indisponibles");
+  if (!r.ok) throw new Error("Sélections indisponibles");
   return ((await r.json()) as LigneMemento[]).map((m) => ({ id: m.id, title: m.titre, subtitle: m.sous_titre, natinfs: m.natinfs }));
 }
 const REFUS = "Modification refusée : compte administrateur requis";
-export async function enregistrerMemento(m: Memento, ordre: number, nouveau: boolean) {
-  const t = (await sb()).from("mementos"), champs = { titre: m.title, sous_titre: m.subtitle, natinfs: m.natinfs, ordre };
+export async function enregistrerSelection(table: Selection, m: Memento, ordre: number, nouveau: boolean) {
+  const t = (await sb()).from(table), champs = { titre: m.title, sous_titre: m.subtitle, natinfs: m.natinfs, ordre };
   const rows = check(await (nouveau ? t.insert({ id: m.id, ...champs }).select("id") : t.update(champs).eq("id", m.id).select("id")));
   if (!rows?.length) throw new Error(REFUS);
 }
-export async function ordonnerMementos(ids: string[]) {
+export async function ordonnerSelections(table: Selection, ids: string[]) {
   const c = await sb();
-  for (const r of await Promise.all(ids.map((id, ordre) => c.from("mementos").update({ ordre }).eq("id", id).select("id")))) if (!check(r)?.length) throw new Error(REFUS);
+  for (const r of await Promise.all(ids.map((id, ordre) => c.from(table).update({ ordre }).eq("id", id).select("id")))) if (!check(r)?.length) throw new Error(REFUS);
 }
-export async function supprimerMemento(id: string) {
-  if (!check(await (await sb()).from("mementos").delete().eq("id", id).select("id"))?.length) throw new Error(REFUS);
+export async function supprimerSelection(table: Selection, id: string) {
+  if (!check(await (await sb()).from(table).delete().eq("id", id).select("id"))?.length) throw new Error(REFUS);
 }
 export interface Message { id: number; email: string; message: string; created_at: string; reponse?: string | null; repondu_le?: string | null }
 export async function envoyerMessage(email: string, message: string) {

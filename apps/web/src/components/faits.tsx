@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Download, LoaderCircle, Sparkles } from "lucide-react";
 import { Cartouche } from "@/components/commun";
+import { ajouterTexte, Dictee } from "@/components/dictee";
 import { Button } from "@/components/ui/button";
 import type { Proposition } from "@/ia/classer";
 import { TAILLE_MO } from "@/ia/modele";
@@ -59,6 +60,7 @@ export function RechercheParFaits({ base }: { base: Base }) {
       <form className="verre recherche p-3" onSubmit={(e) => { e.preventDefault(); if (faits.trim().length > 7 && !occupe) lancer(); }}>
         <textarea value={faits} onChange={(e) => setFaits(e.target.value)} rows={5} maxLength={4000} aria-label="Faits à qualifier" placeholder="Décrivez les faits, en une phrase ou un paragraphe"
           className="block w-full resize-y bg-transparent px-2 py-1 text-lg leading-relaxed outline-none placeholder:text-muted-foreground" />
+        <div className="px-2 pb-1"><Dictee onTexte={(t) => setFaits(ajouterTexte(texte.current, t).slice(0, 4000))} /></div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-border px-2 pt-3">
           <p className="max-w-[46ch] text-sm text-muted-foreground">L'IA tourne sur votre appareil : le texte n'est ni envoyé, ni enregistré.</p>
           <Button type="submit" disabled={faits.trim().length < 8 || occupe}>

@@ -1,22 +1,34 @@
 import { useState } from "react";
-import { List, Star } from "lucide-react";
+import { CopyPlus, List, Star, Users } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Etat, Fiches, Liens, Retour } from "@/components/commun";
 import { demander } from "@/components/dialogue";
 import { Button } from "@/components/ui/button";
 import type { Infraction } from "@/lib/data";
 import { useAsync, useBase } from "@/lib/hooks";
+import { useListesCommunes } from "@/lib/mementos";
 import { createList, deleteList, getUserLists, importLists } from "@/lib/lists";
 
 export function ListsPage() {
   const { id } = useParams();
   const { data: base, ...etat } = useBase();
   const listes = useAsync(getUserLists, [id]);
+  const { items: communes, charge } = useListesCommunes();
   const navigate = useNavigate();
   const [nom, setNom] = useState("");
   const [erreur, setErreur] = useState("");
   if (!base || !listes.data) return <Etat {...etat} />;
-  const l = listes.data.find((x) => x.id === id);
+  const l = listes.data.find((x) => x.id === id), commune = communes.find((x) => `commune-${x.id}` === id);
+  if (!l && !commune && id?.startsWith("commune-") && !charge) return <Etat loading reload={() => undefined} />;
+  if (commune) return (
+    <div className="space-y-4">
+      <Retour to="/listes">Mes listes</Retour>
+      <h1>{commune.title}</h1>
+      <p className="text-muted-foreground">{commune.subtitle || "Liste commune, tenue par l'administrateur"}</p>
+      <Button variant="outline" onClick={async () => navigate(`/listes/${(await createList(commune.title, commune.natinfs)).id}`)}><CopyPlus className="size-4" />Copier dans mes listes</Button>
+      <Fiches items={commune.natinfs.map((n) => base.get(n)).filter((x): x is Infraction => Boolean(x))} />
+    </div>
+  );
 
   if (l) return (
     <div className="space-y-4">
@@ -41,8 +53,14 @@ export function ListsPage() {
   };
   return (
     <div className="space-y-8">
+      <Retour to="/carnet">Carnet</Retour>
       <h1>Mes listes</h1>
       <Liens colonnes items={listes.data.map((x) => ({ to: `/listes/${x.id}`, titre: x.name, detail: `${x.natinfs.length} infraction${x.natinfs.length > 1 ? "s" : ""}`, icon: x.id === "favoris" ? Star : List }))} />
+      {communes.length > 0 && (
+        <section className="space-y-3"><h2>Listes communes</h2>
+          <Liens colonnes items={communes.map((x) => ({ to: `/listes/commune-${x.id}`, titre: x.title, detail: `${x.subtitle ? `${x.subtitle} (` : ""}${x.natinfs.length}${x.subtitle ? ")" : ` infraction${x.natinfs.length > 1 ? "s" : ""}`}`, icon: Users }))} />
+        </section>
+      )}
       <form className="flex max-w-md gap-2" onSubmit={async (e) => { e.preventDefault(); if (nom.trim()) { navigate(`/listes/${(await createList(nom)).id}`); setNom(""); } }}>
         <input className="champ" aria-label="Nom de la nouvelle liste" placeholder="Nouvelle liste" maxLength={60} value={nom} onChange={(e) => setNom(e.target.value)} />
         <Button type="submit" disabled={!nom.trim()}>Créer</Button>

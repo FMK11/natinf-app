@@ -10,6 +10,9 @@ export interface ChangesFile { publieLe: string; changes: Change[] }
 
 export interface Texte { id: string; debut: string; texte: string; /** Fin de vigueur déjà votée */ fin?: string; /** Date d'une version future déjà publiée */ next?: string }
 
+/** Version passée d'un article, du `debut` inclus au `fin` exclu. */
+export interface Ancien { id: string; debut: string; fin: string; texte: string }
+
 export interface Alerte {
   /** « natinf » : fiche citée par l'app. « article » : texte de loi sur lequel s'appuie un outil. */
   type: "natinf" | "article";

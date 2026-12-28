@@ -91,15 +91,15 @@ function TexteDeLoi({ texte }: { texte: string }) {
   return texte.split(/(\b[LRD]\. ?\d+(?:-\d+)+|(?<=\barticles? )\d+(?:-\d+)+)/).map((t, i) => (i % 2 ? <Link key={i} to={`/?q=${t.replace(/[. ]/g, "")}`} className="lien" title="Voir les infractions liées à cet article">{t}</Link> : t));
 }
 
-export function Article({ a }: { a: ArticleTexte }) {
+export function Article({ a }: { a: ArticleTexte & { ancien?: boolean } }) {
   const lien = <a href={a.url} target="_blank" rel="noreferrer" className="lien inline-flex items-center gap-1.5">Voir sur Légifrance<ExternalLink className="size-3.5" /></a>;
-  const titre = <><strong className="font-semibold">Article {a.numero}</strong> <span className="text-muted-foreground">{a.codeName}</span></>;
+  const titre = <><strong className="font-semibold">Article {a.numero}</strong>{a.ancien && a.texte && <span className="etiquette mx-2" data-teinte="c5">Rédaction d'époque</span>} <span className="text-muted-foreground">{a.codeName}</span></>;
   if (!a.texte?.texte) return <div className="space-y-1 px-4 py-3 text-sm"><p>{titre}</p>{lien}</div>;
   return (
     <details className="group text-sm">
       <summary className="flex min-h-14 list-none items-center justify-between gap-4 px-4 py-3 hover:bg-muted/60 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden"><span>{titre}</span><ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" /></summary>
       <div className="space-y-3 px-4 pb-5 motion-safe:animate-entree">
-        <p className="text-muted-foreground">Version en vigueur depuis le {dateFr(a.texte.debut)}{(a.texte.next ?? a.texte.fin) && `, changement prévu le ${dateFr((a.texte.next ?? a.texte.fin)!)}`}</p>
+        <p className="text-muted-foreground">{a.ancien ? `Version en vigueur du ${dateFr(a.texte.debut)} au ${dateFr(a.texte.fin!)}` : `Version en vigueur depuis le ${dateFr(a.texte.debut)}`}{!a.ancien && (a.texte.next ?? a.texte.fin) && `, changement prévu le ${dateFr((a.texte.next ?? a.texte.fin)!)}`}</p>
         <p className="max-w-prose whitespace-pre-line text-[0.9375rem] leading-relaxed"><TexteDeLoi texte={a.texte.texte} /></p>
         {lien}
       </div>

@@ -3,6 +3,10 @@ import texteUrl from "@/fonts/pdf-texte.ttf?url";
 import grasUrl from "@/fonts/pdf-gras.ttf?url";
 import titreUrl from "@/fonts/pdf-titre.ttf?url";
 import { AMENDE_MAX, dateFr, libelleNature, sigle, teinte, type Infraction, type Teinte } from "./data";
+import type { Astreinte, Dossier } from "./carnet";
+import type { Fabrique } from "./exports";
+import type { Resume } from "./resume";
+import { finGardeAVue } from "./calculs";
 import { mesures } from "./mesures";
 import type { Redaction } from "./natinfo";
 import type { Peine } from "./peines";
@@ -79,7 +83,7 @@ async function nouveau(sousTitre: string) {
   /** Bloc teinté : la hauteur est mesurée avant de peindre le fond. */
   const encadre = (dessiner: () => void, hauteur: number) => { reserve(hauteur); doc.setFillColor(FOND).setDrawColor(FILET).setLineWidth(0.25).roundedRect(L, y, W, hauteur, 3, 3, "FD"); dessiner(); };
   const lignes = (s: string, taille: number, largeur: number, style: Style = "texte") => { plume(style, taille); return (doc.splitTextToSize(propre(s), largeur) as string[]).length * taille * 0.49; };
-  const fin = (nom: string) => {
+  const fin = (nom: string): Fabrique => {
     const pages = doc.getNumberOfPages();
     for (let p = 1; p <= pages; p++) {
       doc.setPage(p); doc.setDrawColor(FILET).setLineWidth(0.25).line(L, 283, L + W, 283);
@@ -87,7 +91,7 @@ async function nouveau(sousTitre: string) {
       doc.text(`Édité le ${dateFr(new Date().toISOString())}. Information non officielle, seul Légifrance fait foi. Sources : page Sources de NAT-INF.`, L, 288.5);
       doc.text(`${p} / ${pages}`, L + W, 288.5, { align: "right" });
     }
-    doc.save(nom);
+    return { nom, blob: doc.output("blob") };
   };
   entete();
   return { doc, texte, espace, reserve, section, plaque, encadre, lignes, fin, ou: () => y, aller: (v: number) => { y = v; } };
@@ -109,14 +113,15 @@ export async function pdfMemento(id: string, titre: string, items: Infraction[],
     d.texte(`Réprimée par ${i.repression}`, 8, "texte", GRIS);
     d.espace(6);
   }
-  d.fin(`memento-${id}.pdf`);
+  return d.fin(`memento-${id}.pdf`);
 }
 
-export async function pdfInfraction(i: Infraction, c: Circonstances = SANS_CIRCONSTANCES, r?: Redaction, peine?: Peine) {
+export async function pdfInfraction(i: Infraction, c: Circonstances = SANS_CIRCONSTANCES, r?: Redaction, peine?: Peine, jour?: string) {
   const d = await nouveau("Fiche NATINF");
   d.plaque(i, 15);
   d.espace(9);
   d.texte(i.qualification, 12.5, "gras");
+  if (jour) { d.espace(1); d.texte(`Peine et textes à la date des faits : ${dateFr(jour)}`, 9, "texte", GRIS); }
 
   const chiffres = i.nature === "contravention" && AMENDE_MAX[i.classe] ? [`${AMENDE_MAX[i.classe].toLocaleString("fr-FR")} €`, "d'amende au maximum"]
     : peine ? [[peine.duree, peine.amende].filter(Boolean).join("  +  "), [peine.duree && peine.prison!.replace(/^.*?(d'emp|de r|de d)/, "$1").replace(/ à perpétuité/, ""), peine.amende && "d'amende"].filter(Boolean).join(" et ")] : null;
@@ -149,5 +154,50 @@ export async function pdfInfraction(i: Infraction, c: Circonstances = SANS_CIRCO
     d.section("Peines complémentaires");
     for (const p of r.complementaires) { d.reserve(d.lignes(p, 9, W - 5)); const y0 = d.ou(); d.texte("•", 9, "gras", ACCENT); d.aller(y0); d.texte(p, 9, "texte", ENCRE, L + 5, W - 5); d.espace(1); }
   }
-  d.fin(`natinf-${i.natinf}.pdf`);
+  return d.fin(`natinf-${i.natinf}.pdf`);
+}
+
+const heure = (d: Date) => d.toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const enFichier = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+
+export async function pdfDossier(x: Dossier, resumes: Resume[]) {
+  const d = await nouveau("Dossier d'intervention");
+  d.texte(x.titre || "Intervention", 20, "titre", MARINE);
+  d.espace(1);
+  d.texte([x.date && dateFr(x.date), x.heure && `à ${x.heure}`, x.lieu].filter(Boolean).join(", "), 10, "texte", GRIS);
+  if (x.faits) { d.section("Faits"); d.texte(x.faits, 10.5); }
+  if (x.gav) {
+    const debut = new Date(x.gav);
+    d.section("Garde à vue");
+    d.texte(`Début : ${heure(debut)}`, 10); d.texte(`24 heures : ${heure(finGardeAVue(debut, 24))}`, 10); d.texte(`48 heures, si prolongation : ${heure(finGardeAVue(debut, 48))}`, 10);
+  }
+  if (resumes.length) d.section(`Infractions (${resumes.length})`);
+  for (const r of resumes) {
+    d.reserve(40);
+    d.plaque(r.i, 7.5); d.espace(5);
+    d.texte(r.i.qualification, 9.5, "gras"); d.espace(1);
+    d.texte(`Peine : ${r.peine}`, 9.5);
+    if (r.prescription) d.texte(`Prescription, cas général : ${dateFr(r.prescription)}`, 9.5);
+    if (r.mesures.length) d.texte(`Mesures : ${r.mesures.map((m) => `${m.nom} (${m.mot.toLowerCase()})`).join(", ")}`, 9.5);
+    d.espace(0.8);
+    d.texte(`Définie par ${r.i.definition}`, 8, "texte", GRIS); d.texte(`Réprimée par ${r.i.repression}`, 8, "texte", GRIS);
+    d.espace(6);
+  }
+  if (x.observations) { d.section("Observations"); d.texte(x.observations, 10.5); }
+  return d.fin(`dossier-${[x.date, enFichier(x.titre)].filter(Boolean).join("-") || "intervention"}.pdf`);
+}
+
+export async function pdfAstreinte(a: Astreinte, trouver: (n: number) => Infraction | undefined) {
+  const d = await nouveau("Notes d'astreinte");
+  d.texte(`Astreinte du ${new Date(a.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}`, 20, "titre", MARINE);
+  d.espace(1);
+  d.texte([a.service, `${a.interventions.length} intervention${a.interventions.length > 1 ? "s" : ""}`].filter(Boolean).join(", "), 10, "texte", GRIS);
+  a.interventions.forEach((x, k) => {
+    d.section(`${k + 1}. ${x.objet || "Intervention"}`);
+    const quand = x.debut && x.fin ? `De ${x.debut} à ${x.fin}` : x.debut && `À ${x.debut}`;
+    if (quand || x.lieu) { d.texte([quand, x.lieu].filter(Boolean).join(", "), 9.5, "gras", GRIS); d.espace(1); }
+    if (x.texte) d.texte(x.texte, 10.5);
+    for (const n of x.natinfs) { const f = trouver(n); if (f) { d.espace(1); d.texte(`NATINF ${n} : ${f.qualification}`, 9, "texte", ACCENT); } }
+  });
+  return d.fin(`astreinte-${a.date}.pdf`);
 }

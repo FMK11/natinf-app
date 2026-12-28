@@ -1,5 +1,5 @@
 import { CODES, parseRefs, shardOf, SHARDS, type ArticleRef } from "./articles";
-import type { Alerte, ChangesFile, CodesFile, DicoFile, NatinfFile, Nature, Row, Texte, VeilleFile } from "./types";
+import type { Alerte, Ancien, ChangesFile, CodesFile, DicoFile, NatinfFile, Nature, Row, Texte, VeilleFile } from "./types";
 
 export interface Infraction { natinf: number; nature: Nature; classe: number; qualification: string; definition: string; repression: string }
 
@@ -86,10 +86,12 @@ export function getBase(): Promise<Base> {
 /** À la première visite, les données arrivent avant le service worker : on les redemande pour qu'il les garde. */
 export async function garderHorsLigne() {
   const b = await getBase();
-  await Promise.all([json("veille.json"), json(`natinf.json?v=${b.veille.natinfPublieLe}`), json("changements.json"), json("codes.json"), json("dictionnaire.json")]);
+  await Promise.all([json("veille.json"), json(`natinf.json?v=${b.veille.natinfPublieLe}`), json("changements.json"), json("codes.json"), json("dictionnaire.json"), json("recents.json")]);
 }
 
 export const getChangements = () => json<ChangesFile>("changements.json");
+/** Articles changés récemment ou bientôt : clé, puis date de la nouvelle version. */
+export const getRecents = () => json<Record<string, string>>("recents.json");
 export const getCodes = () => json<CodesFile>("codes.json");
 export const getDictionnaire = () => json<DicoFile>("dictionnaire.json");
 
@@ -104,6 +106,17 @@ async function getTexte(a: ArticleRef): Promise<ArticleTexte> {
   return { ...a, texte: shard[a.key], url: lienArticle(a, shard[a.key]) };
 }
 export const getTextes = (raw: string) => Promise.all(parseRefs(raw).map(getTexte));
+
+/** Article tel qu'il était rédigé un jour donné. Sans version connue à cette date, `texte` est absent et le lien ouvre Légifrance au bon jour. */
+export type ArticleAu = ArticleTexte & { ancien?: boolean };
+export async function getTextesAu(raw: string, jour: string): Promise<ArticleAu[]> {
+  return Promise.all((await getTextes(raw)).map(async (a): Promise<ArticleAu> => {
+    if (!a.code || (a.texte && a.texte.debut <= jour)) return a;
+    const passe = (await json<Record<string, Ancien[]>>(`textes-anciens/${shardOf(a.key)}.json`))[a.key]?.find((v) => v.debut <= jour && jour < v.fin);
+    return passe ? { ...a, texte: passe, ancien: true, url: `https://www.legifrance.gouv.fr/codes/article_lc/${passe.id}` }
+      : { ...a, texte: undefined, ancien: true, url: a.texte ? `${a.url}/${jour}` : a.url };
+  }));
+}
 
 const ARRETES_NOMS: Record<string, string> = { "ARRETE-RADARS": "Arrêté du 4 juin 2009, cinémomètres", "ARRETE-ETHYLOMETRES": "Arrêté du 8 juillet 2003, éthylomètres" };
 /** Textes d'après leur clé, ex. « C.ROUTE:L413-1 ». */
@@ -138,4 +151,4 @@ export const libelleNature = (n: Nature, classe: number) =>
 export const AMENDE_MAX: Record<number, number> = { 1: 38, 2: 150, 3: 450, 4: 750, 5: 1500 };
 
 /** Une date seule est lue en UTC, sinon elle recule d'un jour aux Antilles et en Guyane. */
-export const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", ...(iso.length === 10 ? { timeZone: "UTC" } : {}) });
+export const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", ...(iso.length === 10 ? { timeZone: "UTC" } : {}) }).replace(/^1 /, "1er ");

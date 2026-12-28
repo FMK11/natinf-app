@@ -38,7 +38,7 @@ export function ConfidentialitePage() {
       <Bloc id="bref" titre="En bref">
         <Liste>
           <li>L'app s'utilise en entier sans compte.</li>
-          <li>Vos recherches, vos listes et les faits que vous décrivez restent sur votre appareil.</li>
+          <li>Vos recherches, vos listes, vos notes, vos dossiers et votre voix restent sur votre appareil.</li>
           <li>Ni publicité, ni suivi des visiteurs, ni revente de données.</li>
           {COMPTES_ACTIFS && <li>Vous pouvez télécharger ou effacer votre compte vous-même, à tout moment.</li>}
         </Liste>
@@ -87,10 +87,14 @@ export function ConfidentialitePage() {
         <Liste>
           <li><strong className="font-semibold">Recherches :</strong> elles se font sur l'appareil et ne sont pas envoyées.</li>
           <li><strong className="font-semibold">Recherche par IA :</strong> le modèle tourne sur l'appareil. Les faits décrits ne sont ni envoyés ni enregistrés, et s'effacent à la fermeture de l'app.</li>
+          <li><strong className="font-semibold">Dictée :</strong> le micro ne s'ouvre que si vous touchez Dicter. Le son est transcrit par l'appareil, gardé en mémoire le temps de la transcription, puis oublié. Il n'est ni envoyé ni enregistré.</li>
+          <li><strong className="font-semibold">Dossiers, notes d'astreinte et notes par fiche :</strong> enregistrés sur l'appareil seulement, sans chiffrement par l'app. Toute personne qui utilise votre session peut les lire. Ils restent jusqu'à ce que vous les supprimiez.</li>
+          <li><strong className="font-semibold">Exports PDF :</strong> écrits dans le dossier que vous choisissez. L'app ne lit et ne supprime que les fichiers qu'elle y a créés. Elle y tient aussi une copie, non chiffrée, de vos listes, dossiers et notes, pour les retrouver après une désinstallation. Si ce dossier est synchronisé avec un service en ligne, ce service les reçoit.</li>
           <li><strong className="font-semibold">Chef de prévention :</strong> le lieu, la date et les faits saisis s'effacent aussi à la fermeture.</li>
           <li><strong className="font-semibold">Enregistrés sur l'appareil :</strong> vos listes, votre thème, les fiches, mémentos et textes gardés hors ligne, les codes déjà ouverts{COMPTES_ACTIFS && ", la session de votre compte"}.</li>
         </Liste>
-        <p>L'app n'utilise aucun cookie publicitaire ni de mesure d'audience. Ce stockage est nécessaire à son fonctionnement et ne demande donc pas votre accord. Effacer les données du site dans votre navigateur le supprime.</p>
+        <p>Si vous notez des informations sur des personnes dans un cadre professionnel, les règles de votre service s'appliquent : évitez les noms, adresses et plaques.</p>
+        <p>L'app n'utilise aucun cookie publicitaire ni de mesure d'audience. Ce stockage est nécessaire à son fonctionnement et ne demande donc pas votre accord. La page <Link className="lien" to="/stockage">Espace de stockage</Link> montre ce qui est gardé et permet de le supprimer. Effacer les données du site dans votre navigateur supprime tout.</p>
       </Bloc>
 
       <Bloc id="destinataires" titre="Qui reçoit des données">
@@ -98,12 +102,13 @@ export function ConfidentialitePage() {
           {COMPTES_ACTIFS && <li><strong className="font-semibold">Les administrateurs de l'app</strong> lisent les messages, les profils et les suggestions.</li>}
           <li><strong className="font-semibold">GitHub</strong> héberge le site et enregistre l'adresse IP des visiteurs pour la sécurité.</li>
           {COMPTES_ACTIFS && <>
-            <li><strong className="font-semibold">Supabase</strong> héberge, dans l'Union européenne, les comptes, les messages, les compteurs et les mémentos.</li>
+            <li><strong className="font-semibold">Supabase</strong> héberge, dans l'Union européenne, les comptes, les messages, les compteurs, les mémentos et les listes communes.</li>
             <li><strong className="font-semibold">Google (Gmail)</strong> achemine nos réponses à vos messages.</li>
           </>}
           <li><strong className="font-semibold">natinfo.app</strong> reçoit votre adresse IP et le numéro de la fiche quand vous l'ouvrez, pour afficher sa rédaction détaillée. Ajouter une fiche à une liste demande aussi les autres fiches de cette liste. La copie reste 30 jours sur votre appareil.</li>
-          <li><strong className="font-semibold">Hugging Face</strong> reçoit votre adresse IP si vous téléchargez le modèle de recherche par IA.</li>
-          <li><strong className="font-semibold">Les sites que vous ouvrez</strong> depuis l'app, comme Légifrance, codes.droit.org ou dictionnaire-juridique.com, appliquent leurs propres règles.</li>
+          <li><strong className="font-semibold">Hugging Face</strong> reçoit votre adresse IP si vous téléchargez le modèle de recherche par IA ou celui de dictée.</li>
+          <li><strong className="font-semibold">codes.droit.org et dictionnaire-juridique.com</strong> reçoivent votre adresse IP quand vous ouvrez un code ou une définition : leur page s'affiche dans l'app, avec leurs propres règles et cookies éventuels.</li>
+          <li><strong className="font-semibold">Les autres sites que vous ouvrez</strong> depuis l'app, comme Légifrance, appliquent leurs propres règles.</li>
         </Liste>
       </Bloc>
 

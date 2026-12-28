@@ -58,9 +58,31 @@ export async function proposer() {
   const texte = [
     f?.nouveautes.length ? f.nouveautes.map((n) => `• ${n}`).join("\n") : "",
     "Vos listes et vos réglages sont conservés. Un texte en cours de saisie sera effacé.\n« Plus tard » : la mise à jour se fera quand vous quitterez l'app.",
-    f && f.icones !== __ICONES__ ? (ios ? "Le logo change aussi. Sur iPhone, l'icône de l'écran d'accueil garde l'ancien logo tant que l'app n'est pas réinstallée." : "Le logo change aussi. L'icône de l'écran d'accueil peut suivre quelques jours plus tard.") : "",
+    f && f.icones !== __ICONES__ ? (ios ? "Le logo change aussi. Sur iPhone, l'icône de l'écran d'accueil demande une réinstallation : l'app vous guidera sans perte de données." : "Le logo change aussi. L'icône de l'écran d'accueil peut suivre quelques jours plus tard.") : "",
   ].filter(Boolean).join("\n\n");
   if (await demander({ titre: f ? `Version ${f.version} disponible` : "Nouvelle version disponible", texte, action: "Mettre à jour", refus: "Plus tard" })) appliquer();
+}
+
+/**
+ * Le logo d'une app installée appartient au système : aucun site ne peut le remplacer lui-même.
+ * L'adresse des icônes change avec le logo, ce qui fait relire le manifeste à Chrome et Edge. L'iPhone, lui, garde l'ancien.
+ * L'app retient donc le logo avec lequel elle a été installée, et prévient une fois quand il ne correspond plus.
+ */
+const LOGO = "natinf-logo-installe";
+addEventListener("appinstalled", () => localStorage.setItem(LOGO, __ICONES__));
+function verifierLogo(premierLancement: boolean) {
+  const apple = (navigator as { standalone?: boolean }).standalone === true;
+  if (!apple && !matchMedia("(display-mode: standalone)").matches) return;
+  if (localStorage.getItem(LOGO) === __ICONES__) return;
+  if (premierLancement) return localStorage.setItem(LOGO, __ICONES__);
+  setTimeout(async () => {
+    if (document.querySelector("dialog[open]")) return; // retenté au prochain lancement
+    localStorage.setItem(LOGO, __ICONES__);
+    const android = /Android/.test(navigator.userAgent), titre = "Le logo de NAT-INF a changé";
+    if (android) await demander({ titre, texte: "L'app est à jour. Android remplacera l'icône de lui-même, app fermée et en Wi-Fi, en général sous quelques jours. Vous n'avez rien à faire." });
+    else if (!apple) await demander({ titre, texte: "L'app est à jour. Pour le logo, ouvrez le menu ⋮ de la fenêtre et acceptez la mise à jour de l'application si le navigateur la propose. Vos données ne bougent pas." });
+    else if (await demander({ titre, texte: "L'app est à jour. Si l'icône de votre écran d'accueil est encore l'ancienne, l'iPhone la garde tant que l'app n'est pas réinstallée.\n\nRetirer l'app efface vos listes et vos notes : l'app vous aide à les sauvegarder, puis à les remettre.", action: "Réinstaller", refus: "Laisser ainsi" })) location.hash = "#/stockage?reinstaller=1";
+  }, 3000);
 }
 
 function recharger() { sessionStorage.setItem(FAITE, "1"); location.reload(); }
@@ -97,6 +119,7 @@ export function surveiller(premiereFois: () => void) {
   });
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
   let installe = Boolean(navigator.serviceWorker.controller);
+  verifierLogo(!installe);
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (enCours) return recharger();
     if (!installe) { installe = true; premiereFois(); return; }

@@ -1,30 +1,34 @@
 import { useEffect, useState } from "react";
 import { MEMENTOS, type Memento } from "@/data/contenus";
-import { lireMementos } from "./compte";
+import { lireSelections, type Selection } from "./compte";
 
-const CLE = "natinf:mementos";
 const valide = (x: unknown): x is Memento[] => Array.isArray(x) && x.every((m) => typeof m?.id === "string" && typeof m.title === "string" && Array.isArray(m.natinfs));
 
-function gardes(): Memento[] | null {
-  try { const x: unknown = JSON.parse(localStorage.getItem(CLE) ?? "null"); return valide(x) ? x : null; } catch { return null; }
+function gardes(table: Selection): Memento[] | null {
+  try { const x: unknown = JSON.parse(localStorage.getItem(`natinf:${table}`) ?? "null"); return valide(x) ? x : null; } catch { return null; }
 }
 
 /**
  * Mémentos tenus par l'administrateur, gardés sur l'appareil pour le hors-ligne.
  * Sans base, ou tant que mementos.sql n'y est pas, l'app montre ceux de `contenus.ts`.
  */
-export function useMementos() {
-  const [items, setItems] = useState(() => gardes() ?? MEMENTOS);
+export const useMementos = () => useSelections("mementos", MEMENTOS);
+const AUCUNE: Memento[] = [];
+/** Listes communes, tenues par l'administrateur. Les listes personnelles sont dans lists.ts. */
+export const useListesCommunes = () => useSelections("listes", AUCUNE);
+
+function useSelections(table: Selection, defaut: Memento[]) {
+  const [items, setItems] = useState(() => gardes(table) ?? defaut);
   const [charge, setCharge] = useState(false);
   useEffect(() => {
     let on = true;
-    lireMementos().then((x) => {
+    lireSelections(table).then((x) => {
       if (!x) return;
-      try { localStorage.setItem(CLE, JSON.stringify(x)); } catch { /* stockage plein : l'app reste utilisable en ligne */ }
+      try { localStorage.setItem(`natinf:${table}`, JSON.stringify(x)); } catch { /* stockage plein : l'app reste utilisable en ligne */ }
       if (on) setItems(x);
     }).catch(() => undefined).finally(() => on && setCharge(true));
     return () => { on = false; };
-  }, []);
+  }, [table]);
   return { items, charge };
 }
 
