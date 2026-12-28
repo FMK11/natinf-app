@@ -16,13 +16,13 @@ export function Espace({ titre, detail, actions, vues, children }: { titre: stri
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </header>
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
-        <nav aria-label={titre} className="-mx-4 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0 lg:sticky lg:top-24 lg:min-h-[26rem] lg:self-start lg:rounded-2xl lg:border-0 lg:bg-panneau lg:p-3 dark:lg:ring-1 dark:lg:ring-border">
+        <nav aria-label={titre} className="-mx-4 overflow-x-auto [scrollbar-width:none] border-b border-border px-4 sm:mx-0 sm:px-0 lg:sticky lg:top-28 lg:min-h-[26rem] lg:self-start lg:rounded-3xl lg:border-0 lg:bg-panneau lg:p-3 dark:lg:ring-1 dark:lg:ring-border">
           <ul className="flex gap-1 lg:flex-col">
             {vues.map(({ id, label, icon: Icon, nombre }) => (
               <li key={id}><Link to={`?vue=${id}`} replace aria-current={vue === id ? "page" : undefined}
-                className="flex h-12 items-center gap-2.5 whitespace-nowrap border-b-2 border-transparent px-3 text-[0.9375rem] font-medium text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:border-or aria-[current=page]:text-foreground lg:h-12 lg:rounded-lg lg:border-0 lg:text-white/75 lg:hover:bg-white/8 lg:hover:text-white lg:aria-[current=page]:bg-white/12 lg:aria-[current=page]:text-or">
+                className="flex h-12 items-center gap-2.5 whitespace-nowrap border-b-2 border-transparent px-3 text-[0.9375rem] font-medium text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:border-or aria-[current=page]:text-foreground lg:h-12 lg:rounded-full lg:px-4 lg:border-0 lg:text-white/75 lg:hover:bg-white/8 lg:hover:text-white lg:aria-[current=page]:bg-or lg:aria-[current=page]:text-or-texte">
                 <Icon className="size-5 max-sm:hidden" strokeWidth={1.75} />{label}
-                {nombre ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--delit) px-1.5 text-xs font-semibold tabular-nums text-(--delit-texte)">{nombre}</span> : null}
+                {nombre ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--crime) px-1.5 text-xs font-semibold tabular-nums text-(--crime-texte)">{nombre}</span> : null}
               </Link></li>
             ))}
           </ul>
@@ -34,7 +34,7 @@ export function Espace({ titre, detail, actions, vues, children }: { titre: stri
 }
 
 export function Indicateur({ titre, valeur, note, to }: { titre: string; valeur: number; note?: string; to?: string }) {
-  const corps = <><span className="block text-sm text-muted-foreground">{titre}</span><span className="mt-2 block text-3xl font-semibold leading-none tabular-nums sm:text-4xl">{valeur.toLocaleString("fr-FR")}</span>{note && <span className="mt-2.5 block text-sm text-muted-foreground">{note}</span>}</>;
+  const corps = <><span className="block text-sm text-muted-foreground">{titre}</span><span className="mt-2 block text-4xl font-semibold leading-none tracking-tight tabular-nums sm:text-5xl">{valeur.toLocaleString("fr-FR")}</span>{note && <span className="mt-2.5 block text-sm text-muted-foreground">{note}</span>}</>;
   const cls = "panneau block h-full p-4 sm:p-5";
   return <li>{to ? <Link to={to} className={cn(cls, "hover:border-primary/60")}>{corps}</Link> : <div className={cls}>{corps}</div>}</li>;
 }
@@ -82,7 +82,7 @@ export function Courbe({ points, unite }: { points: Point[]; unite: string }) {
             {p && <><line x1={x(i!)} x2={x(i!)} y1={haut} y2={y(0)} className="stroke-muted-foreground" /><circle cx={x(i!)} cy={y(p.total)} r={5} strokeWidth={2} className="fill-primary stroke-card" /></>}
           </svg>
         )}
-        {p && <p role="status" className="pointer-events-none absolute top-0 whitespace-nowrap rounded-lg border border-border bg-card px-3 py-2 text-sm" style={i! > n / 2 ? { right: l - x(i!) + 12 } : { left: x(i!) + 12 }}><strong className="font-semibold tabular-nums">{p.total.toLocaleString("fr-FR")}</strong> {unite}<span className="block text-muted-foreground">{jourFr(p.jour, true)}</span></p>}
+        {p && <p role="status" className="verre pointer-events-none absolute top-0 whitespace-nowrap rounded-2xl px-3.5 py-2 text-sm" style={i! > n / 2 ? { right: l - x(i!) + 12 } : { left: x(i!) + 12 }}><strong className="font-semibold tabular-nums">{p.total.toLocaleString("fr-FR")}</strong> {unite}<span className="block text-muted-foreground">{jourFr(p.jour, true)}</span></p>}
       </div>
       <details className="mt-3 text-sm">
         <summary className="w-fit text-muted-foreground hover:text-foreground">Voir les chiffres</summary>

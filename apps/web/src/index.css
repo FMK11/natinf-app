@@ -15,53 +15,59 @@
   font-display: swap;
 }
 
-/* Bleu marine et or champagne. Le numéro est en cartouche : or contravention, rouge délit, noir crime. */
+/* Encre, gris clair et un seul accent ambre. Vert, ambre et rouge disent la nature : contravention, délit, crime. */
 :root {
   color-scheme: light;
-  --background: #f3f5f8;
-  --foreground: #121a2b;
-  --card: #fdfeff;
-  --muted: #e6eaf1;
-  --muted-foreground: #505c73;
-  --border: #d5dbe6;
-  --champ: #8791a5;
-  --primary: #1f4278;
-  --bouton: #14294d;
-  --bouton-survol: #23406f;
-  --panneau: #0d1c36;
-  --or: #dcb87c;
-  --or-survol: #e8cb99;
-  --or-texte: #1c1609;
+  --background: #eceef1;
+  --foreground: #10141b;
+  --card: #fcfdfd;
+  --muted: #e4e7eb;
+  --muted-foreground: #505863;
+  --border: #d6dae0;
+  --champ: #868e9a;
+  --primary: #1c2430;
+  --bouton: #10151d;
+  --bouton-survol: #2b3441;
+  --panneau: #0c1017;
+  --or: #ffb22e;
+  --or-survol: #ffc35c;
+  --or-texte: #171002;
   --alerte: #8a5200;
   --erreur: #b3122a;
-  --ok: #14703f;
-  --contravention: #dcb87c;
-  --contravention-texte: #1c1609;
-  --delit: #a3242f;
-  --delit-texte: #fffafa;
-  --crime: #0f1319;
-  --crime-texte: #fafbfd;
-  --autre: #fdfeff;
-  --autre-texte: #121a2b;
+  --ok: #167a3e;
+  --contravention: #167a3e;
+  --contravention-texte: #fbfefc;
+  --delit: #ffb22e;
+  --delit-texte: #171002;
+  --crime: #c21d2e;
+  --crime-texte: #fffafa;
+  --autre: #5b6470;
+  --autre-texte: #fbfcfd;
+  --bouton-texte: #fbfcfd;
+  --verre: rgb(250 251 253 / 0.8);
+  --verre-clair: rgb(255 255 255 / 0.85);
+  --verre-ombre: rgb(12 16 23 / 0.16);
 }
 .dark {
   color-scheme: dark;
-  --background: #0a1322;
-  --foreground: #e9edf5;
-  --card: #121d31;
-  --muted: #1e2d49;
-  --muted-foreground: #a4afc3;
-  --border: #263756;
-  --champ: #67799b;
-  --primary: #93b9fb;
-  --bouton: #2a62d0;
-  --bouton-survol: #3a72de;
-  --panneau: #0d1a31;
-  --alerte: #f3bd5a;
+  --background: #080b10;
+  --foreground: #eceff3;
+  --card: #12171f;
+  --muted: #1d242e;
+  --muted-foreground: #a3abb7;
+  --border: #28303c;
+  --champ: #667080;
+  --primary: #ffc35c;
+  --bouton: #ffb22e;
+  --bouton-survol: #ffc35c;
+  --bouton-texte: #171002;
+  --panneau: #12171f;
+  --alerte: #ffc35c;
   --erreur: #ff93a0;
-  --ok: #7bd4a1;
-  --delit: #b32c38;
-  --crime: #04060a;
+  --ok: #6fd195;
+  --verre: rgb(22 28 38 / 0.76);
+  --verre-clair: rgb(255 255 255 / 0.2);
+  --verre-ombre: rgb(0 0 0 / 0.45);
 }
 
 @theme inline {
@@ -76,6 +82,7 @@
   --color-primary: var(--primary);
   --color-bouton: var(--bouton);
   --color-bouton-survol: var(--bouton-survol);
+  --color-bouton-texte: var(--bouton-texte);
   --color-or: var(--or);
   --color-or-survol: var(--or-survol);
   --color-or-texte: var(--or-texte);
@@ -87,6 +94,10 @@
   --animate-entree: entree 220ms cubic-bezier(0.2, 0, 0, 1);
   --animate-apparition: apparition 160ms cubic-bezier(0.2, 0, 0, 1);
 
+  /* Sans opacité : une opacité en cours couperait le flou du verre. */
+  --animate-montee: montee 200ms cubic-bezier(0.2, 0, 0, 1);
+
+  @keyframes montee { from { transform: translateY(10px) scale(0.97); } }
   @keyframes entree { from { opacity: 0; transform: translateY(6px); } }
   @keyframes apparition { from { opacity: 0; transform: scale(0.96); } }
 }
@@ -101,25 +112,53 @@
   a, button, summary { @apply transition-[color,background-color,border-color,transform,opacity] duration-150 ease-out motion-reduce:transition-none; }
 }
 
-@utility panneau { @apply rounded-2xl border border-border bg-card; }
-@utility champ { @apply h-12 w-full rounded-lg border border-(--champ) bg-card px-3 text-base font-normal focus-visible:outline-offset-0; }
+@utility panneau { @apply rounded-3xl border border-border bg-card; }
+@utility champ { @apply h-12 w-full rounded-2xl border border-(--champ) bg-card px-4 text-base font-normal focus-visible:outline-offset-0; }
 @utility lien { @apply text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary; }
 /* Libellé officiel, publié en majuscules sans accents : repris tel quel, un peu espacé pour rester lisible. */
 @utility libelle { @apply text-[0.8125rem] leading-[1.55] tracking-[0.015em]; }
 
+/* Verre : réservé à ce qui flotte (barres, onglets, menus, fenêtres), jamais sous un texte de loi.
+   Porté par ::before, car backdrop-filter sur l'élément piégerait ses enfants en position fixe. L'élément doit être positionné. */
+@utility verre {
+  isolation: isolate;
+  &::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--verre);
+    -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+    box-shadow: inset 0 1px 0 var(--verre-clair), inset 0 0 0 1px color-mix(in srgb, var(--verre-clair) 45%, transparent), inset 0 -1px 1px color-mix(in srgb, var(--verre-clair) 30%, transparent), 0 10px 30px -8px var(--verre-ombre);
+  }
+  @media (prefers-reduced-transparency: reduce) { &::before { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+}
+
+/* Fenêtre ou menu posé sur du texte : presque opaque, pour ne pas mélanger deux lectures. */
+@utility verre-dense { --verre: color-mix(in srgb, var(--card) 93%, transparent); }
+
+/* Fond sombre à grandes formes pleines : donne au verre quelque chose à laisser passer. */
+@utility scene {
+  position: relative; isolation: isolate; overflow: hidden; background: #0c1017;
+  &::before, &::after { content: ""; position: absolute; z-index: -1; border-radius: 999px; }
+  /* Sous 64rem, le texte occupe le haut : l'ambre passe derrière le bas du formulaire. */
+  &::before { width: 18rem; height: 18rem; right: -7rem; bottom: -7rem; background: var(--or); }
+  @media (width >= 64rem) { &::before { width: 26rem; height: 26rem; right: -5rem; top: -7rem; bottom: auto; } }
+  &::after { width: 20rem; height: 20rem; right: 30%; bottom: -13rem; background: #2c3747; }
+}
+
 /* Fond sur toute la largeur de la fenêtre, contenu aligné sur la page, sans défilement horizontal. */
 @utility bandeau { background: var(--panneau); box-shadow: 0 0 0 100vmax var(--panneau); clip-path: inset(0 -100vmax); }
 
-/* Cartouche de numéro de route : bord, filet clair, chiffres. */
+/* Plaque : sigle de nature sur sa couleur, puis numéro. */
 @layer components {
   .cartouche {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-width: 4.25rem; height: 1.75rem; padding: 0 0.5rem; border-radius: 6px;
-    font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1;
-    background: var(--fond); color: var(--encre);
-    border: 2px solid var(--fond); box-shadow: inset 0 0 0 1.5px var(--encre);
+    display: inline-flex; overflow: hidden; height: 1.875rem; border-radius: 7px; border: 1.5px solid var(--fond);
+    font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
+    background: var(--card); color: var(--foreground);
   }
-  .cartouche[data-grand] { min-width: 8rem; height: 3.5rem; padding-inline: 1rem; border-width: 4px; border-radius: 12px; font-size: 2.25rem; letter-spacing: -0.01em; box-shadow: inset 0 0 0 2.5px var(--encre); }
+  .cartouche > * { display: grid; place-items: center; min-width: 3.75rem; padding-inline: 0.5rem; }
+  .cartouche > :first-child { min-width: 1.875rem; padding-inline: 0.375rem; background: var(--fond); color: var(--encre); }
+  .cartouche[data-grand] { height: 4rem; border-width: 2px; border-radius: 14px; font-size: 2.5rem; letter-spacing: -0.02em; }
+  .cartouche[data-grand] > * { min-width: 8.5rem; padding-inline: 1.125rem; }
+  .cartouche[data-grand] > :first-child { min-width: 4rem; font-size: 1.75rem; }
   .cartouche[data-nature="contravention"] { --fond: var(--contravention); --encre: var(--contravention-texte); }
   .cartouche[data-nature="delit"] { --fond: var(--delit); --encre: var(--delit-texte); }
   .cartouche[data-nature="crime"] { --fond: var(--crime); --encre: var(--crime-texte); }

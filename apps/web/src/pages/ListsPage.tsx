@@ -2,6 +2,7 @@ import { useState } from "react";
 import { List, Star } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Etat, Fiches, Liens, Retour } from "@/components/commun";
+import { demander } from "@/components/dialogue";
 import { Button } from "@/components/ui/button";
 import type { Infraction } from "@/lib/data";
 import { useAsync, useBase } from "@/lib/hooks";
@@ -24,7 +25,7 @@ export function ListsPage() {
       {l.natinfs.length
         ? <Fiches items={l.natinfs.map((n) => base.get(n)).filter((x): x is Infraction => Boolean(x))} />
         : <p className="text-sm text-muted-foreground">Liste vide. Ouvrez une fiche puis touchez « Ajouter à une liste ».</p>}
-      {l.id !== "favoris" && <Button variant="outline" onClick={async () => { if (confirm(`Supprimer la liste « ${l.name} » ?`)) { await deleteList(l.id); navigate("/listes"); } }}>Supprimer la liste</Button>}
+      {l.id !== "favoris" && <Button variant="outline" onClick={async () => { if (await demander({ titre: "Supprimer cette liste ?", texte: `« ${l.name} » sera effacée de cet appareil.`, action: "Supprimer", danger: true })) { await deleteList(l.id); navigate("/listes"); } }}>Supprimer la liste</Button>}
     </div>
   );
 

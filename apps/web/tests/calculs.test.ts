@@ -77,8 +77,8 @@ test("marge de l'éthylomètre, arrêté du 8 juillet 2003 art. 15", () => {
 });
 
 test("alcoolémie : points et rétention", () => {
-  assert.deepEqual(calculAlcool(0.3, "air", "general", true), { retenu: 0.3, natinf: 13322, delit: false, points: 6, retention: false });
-  assert.deepEqual(calculAlcool(0.9, "air", "general", true), { retenu: 0.9, natinf: 1247, delit: true, points: 6, retention: true });
+  assert.deepEqual(calculAlcool(0.3, "air", "general", true), { retenu: 0.3, natinf: 13322, delit: false, points: 6, retention: false, seuil: 0.25, seuilDelit: 0.4 });
+  assert.deepEqual(calculAlcool(0.9, "air", "general", true), { retenu: 0.9, natinf: 1247, delit: true, points: 6, retention: true, seuil: 0.25, seuilDelit: 0.4 });
   for (const c of Object.values(NATINF_OUTILS.alcoolemie)) assert.ok(fiches.has(c));
 });
 
@@ -117,4 +117,11 @@ test("prescription, CPP art. 7 à 9 et code pénal art. 133-2 à 133-4", () => {
 test("garde à vue : 24 heures réelles, même au changement d'heure", () => {
   const d = new Date("2026-03-28T20:00:00+01:00");
   assert.equal(finGardeAVue(d, 24).toISOString(), new Date("2026-03-29T21:00:00+02:00").toISOString());
+});
+
+test("alcoolémie : seuils affichés selon le conducteur", () => {
+  const s = (m: "air" | "sang", c: "general" | "probatoire" | "transport" | "ead") => { const r = calculAlcool(0.1, m, c, true); return [r.seuil, r.seuilDelit]; };
+  assert.deepEqual(s("air", "general"), [0.25, 0.4]);
+  assert.deepEqual(s("sang", "general"), [0.5, 0.8]);
+  for (const c of ["probatoire", "transport", "ead"] as const) assert.deepEqual([s("air", c), s("sang", c)], [[0.1, 0.4], [0.2, 0.8]]);
 });

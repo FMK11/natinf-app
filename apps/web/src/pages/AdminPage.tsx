@@ -4,6 +4,7 @@ import { LayoutDashboard, Mail, MessageSquareText } from "lucide-react";
 import { Cartouche, Etat } from "@/components/commun";
 import { Champ, Formulaire, val } from "@/components/formulaire";
 import { Carte, Courbe, Espace, Indicateur, Indicateurs, Vide } from "@/components/tableau";
+import { demander } from "@/components/dialogue";
 import { Button } from "@/components/ui/button";
 import { effacerMessage, messagesRecus, moderer, repondreMessage, tableau, toutesSuggestions, type Message, type Statut, type Suggestion } from "@/lib/compte";
 import { dateFr } from "@/lib/data";
@@ -65,7 +66,7 @@ function Ensemble({ messages, suggestions }: { messages: Message[]; suggestions:
             <ol className="space-y-1">
               {t.top.slice(0, 6).map((x) => { const f = base?.get(x.natinf); return (
                 <li key={x.natinf}><Link to={`/infraction/${x.natinf}`} className="-mx-2 flex items-center gap-3 rounded-lg p-2 hover:bg-muted">
-                  <Cartouche n={x.natinf} nature={f?.nature ?? "autre"} />
+                  <Cartouche n={x.natinf} nature={f?.nature ?? "autre"} classe={f?.classe ?? 0} />
                   <span className="min-w-0 flex-1 space-y-1.5"><span className="libelle block truncate leading-tight">{f?.qualification}</span><span className="block h-1 rounded-sm bg-muted"><span className="block h-full rounded-sm bg-primary" style={{ width: `${(x.total / max) * 100}%` }} /></span></span>
                   <span className="w-8 text-right text-sm font-medium tabular-nums">{nb(x.total)}</span>
                 </Link></li>
@@ -95,7 +96,7 @@ function Fil({ m, onOk }: { m: Message; onOk: () => void }) {
   const [ouvert, setOuvert] = useState(false);
   const [erreur, setErreur] = useState("");
   const effacer = async () => {
-    if (!confirm("Effacer définitivement ce message ?")) return;
+    if (!(await demander({ titre: "Effacer ce message ?", texte: "Il sera effacé définitivement, avec votre réponse.", action: "Effacer", danger: true }))) return;
     try { await effacerMessage(m.id); onOk(); } catch (e) { setErreur((e as Error).message); }
   };
   return (

@@ -39,7 +39,7 @@ export function calculVitesse(mesuree: number, limite: number, radar: Radar): Re
 
 export type Mesure = "air" | "sang";
 export type Conducteur = "general" | "probatoire" | "transport" | "ead";
-export interface ResultatAlcool { retenu: number; natinf: number | null; delit: boolean; points: number; retention: boolean }
+export interface ResultatAlcool { retenu: number; natinf: number | null; delit: boolean; points: number; retention: boolean; /** Seuil de l'infraction pour ce conducteur, puis seuil du délit, dans l'unité de la mesure */ seuil: number; seuilDelit: number }
 
 /**
  * Air expiré en mg/L, sang en g/L. Calcul en millionièmes entiers pour éviter les erreurs d'arrondi aux seuils.
@@ -52,10 +52,10 @@ export function calculAlcool(valeur: number, mesure: Mesure, conducteur: Conduct
   const [delit, seuil] = mesure === "air"
     ? [400_000, conducteur === "general" ? 250_000 : 100_000]
     : [800_000, conducteur === "general" ? 500_000 : 200_000];
-  const retenu = Math.floor(net / 1000) / 1000;
-  if (net >= delit) return { retenu, natinf: A.delit, delit: true, points: 6, retention: true };
-  if (net >= seuil) return { retenu, natinf: A[conducteur], delit: false, points: 6, retention: false };
-  return { retenu, natinf: null, delit: false, points: 0, retention: false };
+  const retenu = Math.floor(net / 1000) / 1000, seuils = { seuil: seuil / 1e6, seuilDelit: delit / 1e6 };
+  if (net >= delit) return { retenu, natinf: A.delit, delit: true, points: 6, retention: true, ...seuils };
+  if (net >= seuil) return { retenu, natinf: A[conducteur], delit: false, points: 6, retention: false, ...seuils };
+  return { retenu, natinf: null, delit: false, points: 0, retention: false, ...seuils };
 }
 
 /* Dates au format AAAA-MM-JJ, calculées en UTC : ni fuseau ni changement d'heure. */

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { HashRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { BookOpen, Calculator, CircleUserRound, Inbox, LayoutGrid, List, Moon, Search, Sun, WifiOff } from "lucide-react";
+import { Dialogue } from "@/components/dialogue";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { COMPTES_ACTIFS } from "@/lib/compte";
@@ -31,12 +32,12 @@ const ONGLETS = [
 
 function Navigation() {
   return (
-    <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:static md:border-0 md:bg-transparent md:pb-0">
+    <nav aria-label="Navigation principale" className="max-md:verre fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 rounded-full p-1 md:static md:p-0">
       <ul className="flex md:gap-1">
         {ONGLETS.map(({ to, label, icon: Icon }) => (
           <li key={to} className="flex-1 md:flex-none">
-            <NavLink to={to} className="group flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:text-primary md:h-10 md:rounded-lg md:px-3 md:text-[0.9375rem] md:hover:bg-muted md:aria-[current=page]:bg-muted md:aria-[current=page]:text-foreground">
-              <span className="grid h-7 w-14 place-items-center rounded-full transition-colors duration-150 group-aria-[current=page]:bg-primary/12 md:hidden"><Icon className="size-5" strokeWidth={1.75} /></span>
+            <NavLink to={to} className="group flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium text-foreground/75 hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:bg-foreground/10 aria-[current=page]:text-foreground md:h-10 md:px-3.5 md:text-[0.9375rem] md:hover:bg-foreground/8 md:aria-[current=page]:bg-bouton md:aria-[current=page]:text-bouton-texte">
+              <span className="grid place-items-center md:hidden"><Icon className="size-5" strokeWidth={1.75} /></span>
               {label}
             </NavLink>
           </li>
@@ -60,13 +61,13 @@ function BoutonCompte() {
   return (
     <>
       {s.admin && (
-        <Link to="/admin" aria-label={s.aTraiter ? `Administration, ${s.aTraiter} message${s.aTraiter > 1 ? "s" : ""} à traiter` : "Administration"} className="relative grid size-10 place-items-center rounded-lg hover:bg-muted">
+        <Link to="/admin" aria-label={s.aTraiter ? `Administration, ${s.aTraiter} message${s.aTraiter > 1 ? "s" : ""} à traiter` : "Administration"} className="relative grid size-10 place-items-center rounded-full hover:bg-foreground/8">
           <Inbox className="size-5" strokeWidth={1.75} />
-          {s.aTraiter > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-(--delit) px-1 text-xs font-semibold tabular-nums text-(--delit-texte)">{s.aTraiter}</span>}
+          {s.aTraiter > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-(--crime) px-1 text-xs font-semibold tabular-nums text-(--crime-texte)">{s.aTraiter}</span>}
         </Link>
       )}
-      <Link to="/compte" aria-label={`Connecté : ${nom}. Ouvrir mon compte`} className="flex h-10 items-center gap-2 rounded-lg pl-1 pr-1 hover:bg-muted sm:pr-3">
-        <span className="relative grid size-8 place-items-center rounded-full bg-bouton text-sm font-semibold uppercase text-white">
+      <Link to="/compte" aria-label={`Connecté : ${nom}. Ouvrir mon compte`} className="flex h-10 items-center gap-2 rounded-full pl-1 pr-1 hover:bg-foreground/8 sm:pr-3">
+        <span className="relative grid size-8 place-items-center rounded-full bg-bouton text-sm font-semibold uppercase text-bouton-texte">
           {nom[0]}<span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-background bg-ok" />
         </span>
         <span className="hidden max-w-32 truncate text-sm font-medium sm:block">{nom}</span>
@@ -82,6 +83,12 @@ function Rubrique({ children }: { children: ReactNode }) {
   return <main key={pathname.split("/")[1]} className="flex-1 pt-6 motion-safe:animate-entree sm:pt-10">{children}</main>;
 }
 
+/** Verre foncé sur l'accueil, dont le haut est sombre ; clair ailleurs en thème clair. */
+function Barre({ children }: { children: ReactNode }) {
+  const accueil = useLocation().pathname === "/";
+  return <header className={`no-print sticky top-0 z-10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-foreground ${accueil ? "dark" : ""}`}>{children}</header>;
+}
+
 export default function App() {
   const [dark, setDark] = useState(() => (localStorage.getItem("natinf-theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark");
   const enLigne = useEnLigne();
@@ -91,8 +98,8 @@ export default function App() {
   return (
     <HashRouter>
       <SessionProvider>
-        <header className="no-print sticky top-0 z-10 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Barre>
+          <div className="verre relative mx-auto flex h-16 max-w-[73rem] items-center justify-between gap-3 rounded-full pl-3 pr-3 sm:pl-4">
             <div className="flex items-center gap-6">
               <Link to="/" aria-label="NAT-INF, accueil" className="flex items-center gap-2 whitespace-nowrap font-titre text-lg font-semibold min-[360px]:gap-2.5 min-[360px]:text-xl"><Logo className="size-9 min-[360px]:size-10" />NAT-INF</Link>
               <Navigation />
@@ -105,14 +112,15 @@ export default function App() {
               <BoutonCompte />
             </div>
           </div>
-        </header>
-        <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-6xl flex-col px-4 sm:px-6">
+        </Barre>
+        <div className="mx-auto flex min-h-[calc(100dvh-4.75rem)] max-w-6xl flex-col px-4 sm:px-6">
           <Contenu />
-          <footer className="no-print mt-16 flex flex-col gap-3 border-t border-border pt-6 pb-28 text-sm text-muted-foreground md:flex-row md:justify-between md:pb-8">
+          <footer className="no-print mt-16 flex flex-col gap-3 border-t border-border pt-6 pb-32 text-sm text-muted-foreground md:flex-row md:justify-between md:pb-8">
             <p>Information non officielle, seul Légifrance fait foi</p>
             <p className="flex flex-wrap gap-x-5 gap-y-2"><Link to="/sources" className="hover:text-foreground">Sources et veille</Link><Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link><Link to="/contact" className="hover:text-foreground">Contact</Link></p>
           </footer>
         </div>
+        <Dialogue />
       </SessionProvider>
     </HashRouter>
   );

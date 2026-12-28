@@ -64,6 +64,10 @@ export function ConfidentialitePage() {
         </Bloc>
       </>}
 
+      <Bloc titre="Chef de prévention">
+        <p>Le lieu, la date et les faits que vous saisissez ne sont ni envoyés ni enregistrés. Ils s'effacent à la fermeture de l'app.</p>
+      </Bloc>
+
       <Bloc titre="Cookies">
         <p>Aucun cookie publicitaire ni de suivi. Le stockage de l'appareil sert uniquement au fonctionnement : thème, listes, hors-ligne{COMPTES_ACTIFS && ", session du compte"}.</p>
       </Bloc>

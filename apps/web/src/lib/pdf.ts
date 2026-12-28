@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
-import { dateFr, formulePv, libelleNature, type Infraction } from "./data";
+import { SANS_CIRCONSTANCES, texteDuChef } from "./prevention";
+import { dateFr, libelleNature, type Infraction } from "./data";
 
 const L = 18, W = 174, BAS = 278;
 
@@ -48,7 +49,7 @@ export function pdfInfraction(i: Infraction) {
   const d = nouveau(`NATINF ${i.natinf}`);
   d.texte(libelleNature(i.nature, i.classe), 11, true);
   d.texte(i.qualification, 11);
-  for (const [t, v] of [["Définie par", i.definition], ["Réprimée par", i.repression], ["Formule pour le procès-verbal", formulePv(i)]]) {
+  for (const [t, v] of [["Définie par", i.definition], ["Réprimée par", i.repression], ["Chef de prévention", texteDuChef(i, SANS_CIRCONSTANCES)]]) {
     d.espace(5); d.texte(t, 11, true); d.texte(v);
   }
   d.fin(`natinf-${i.natinf}.pdf`);

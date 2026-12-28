@@ -122,8 +122,8 @@ export async function telechargerTextes(progress: (pct: number) => void) {
   localStorage.setItem("natinf-textes", new Date().toISOString());
 }
 
-export const formulePv = (d: Infraction) =>
-  `NATINF ${d.natinf} : ${d.qualification}. Faits prévus par ${d.definition || "(non précisé)"} et réprimés par ${d.repression || "(non précisé)"}`;
+/** Sigle de nature : C1 à C5 contravention, D délit, K crime. */
+export const sigle = (n: Nature, classe: number) => n === "contravention" ? `C${classe || ""}` : n === "delit" ? "D" : n === "crime" ? "K" : "A";
 
 export const libelleNature = (n: Nature, classe: number) =>
   n === "contravention" ? !classe ? "Contravention" : `Contravention ${classe}${classe === 1 ? "re" : "e"} classe` : n === "delit" ? "Délit" : n === "crime" ? "Crime" : "Autre";

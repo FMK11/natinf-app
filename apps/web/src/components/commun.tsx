@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink, TriangleAlert, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { dateFr, libelleNature, type ArticleTexte, type Infraction } from "@/lib/data";
+import { dateFr, libelleNature, sigle, type ArticleTexte, type Infraction } from "@/lib/data";
 import type { Alerte, Nature } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -10,9 +10,9 @@ export function NatureLabel({ nature, classe }: { nature: Nature; classe: number
   return <span className="text-sm font-medium text-muted-foreground">{libelleNature(nature, classe)}</span>;
 }
 
-/** Numéro NATINF en cartouche de route : or contravention, rouge délit, noir crime. */
-export function Cartouche({ n, nature, grand }: { n: number; nature: Nature; grand?: boolean }) {
-  return <span className="cartouche" data-nature={nature} data-grand={grand || undefined}>{n}</span>;
+/** Plaque NATINF : C1 à C5 vert, D ambre, K rouge. Le sigle est lu avec la nature en toutes lettres. */
+export function Cartouche({ n, nature, classe, grand }: { n: number; nature: Nature; classe: number; grand?: boolean }) {
+  return <span className="cartouche shrink-0" data-nature={nature} data-grand={grand || undefined}><abbr title={libelleNature(nature, classe)} className="no-underline">{sigle(nature, classe)}</abbr><span>{n}</span></span>;
 }
 
 /** Entrées de navigation : lignes sur téléphone, cartes sur trois colonnes au-delà avec `colonnes`. */
@@ -20,8 +20,8 @@ export function Liens({ items, colonnes }: { items: { to: string; titre: string;
   return (
     <ul className={cn("grid gap-2", colonnes && "sm:grid-cols-2 sm:gap-4 lg:grid-cols-3")}>
       {items.map(({ to, titre, detail, icon: Icon }) => (
-        <li key={to}><Link to={to} className={cn("panneau group flex h-full min-h-16 items-center gap-4 px-4 py-3 hover:border-primary/60", colonnes && "sm:flex-col sm:items-start sm:p-5")}>
-          {Icon && <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-primary"><Icon className="size-5" strokeWidth={1.75} /></span>}
+        <li key={to}><Link to={to} className={cn("panneau group flex h-full min-h-16 items-center gap-4 px-4 py-3 hover:border-foreground/40", colonnes && "sm:flex-col sm:items-start sm:p-5")}>
+          {Icon && <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-panneau text-or dark:bg-muted transition-colors duration-150 group-hover:bg-or group-hover:text-or-texte"><Icon className="size-5" strokeWidth={1.75} /></span>}
           <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">{titre}</span>{detail && <span className="mt-0.5 block text-sm leading-normal text-muted-foreground">{detail}</span>}</span>
           <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none", colonnes && "sm:hidden")} />
         </Link></li>
@@ -38,7 +38,7 @@ export function Fiches({ items, pas = 40 }: { items: Infraction[]; pas?: number 
         {items.slice(0, n).map((h) => (
           <li key={h.natinf}>
             <Link to={`/infraction/${h.natinf}`} className="flex flex-col gap-2 px-4 py-4 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:flex-row sm:gap-5">
-              <span className="flex shrink-0 items-center gap-3 whitespace-nowrap sm:w-64 sm:self-start"><Cartouche n={h.natinf} nature={h.nature} /><NatureLabel nature={h.nature} classe={h.classe} /></span>
+              <span className="flex shrink-0 items-center gap-3 whitespace-nowrap sm:w-72 sm:self-start"><Cartouche n={h.natinf} nature={h.nature} classe={h.classe} /><NatureLabel nature={h.nature} classe={h.classe} /></span>
               <span className="libelle line-clamp-3 min-w-0 flex-1 sm:pt-1">{h.qualification}</span>
             </Link>
           </li>

@@ -1,6 +1,7 @@
+import { FileText } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router-dom";
-import { ARevoir, Article, Cartouche, Etat, Liens, NatureLabel, Retour } from "@/components/commun";
+import { ARevoir, Article, Cartouche, Etat, Liens, Retour } from "@/components/commun";
 import { Champ } from "@/components/formulaire";
 import { icone } from "@/data/icones";
 import { SOURCES, type Outil } from "@/data/outils";
@@ -32,9 +33,9 @@ export function ToolsPage() {
   return (
     <div className="grid gap-10 lg:grid-cols-[14rem_minmax(0,1fr)]">
       <nav aria-label="Outils" className="hidden lg:block">
-        <ul className="sticky top-6 space-y-1">
+        <ul className="sticky top-28 space-y-1">
           {Object.entries(OUTILS).map(([id, x]) => { const Icon = icone(id); return (
-            <li key={id}><NavLink to={`/outils/${id}`} className="flex h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground"><Icon className="size-5" strokeWidth={1.75} />{x.titre}</NavLink></li>
+            <li key={id}><NavLink to={`/outils/${id}`} className="flex h-11 items-center gap-3 rounded-full px-4 text-[0.9375rem] font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground"><Icon className="size-5" strokeWidth={1.75} />{x.titre}</NavLink></li>
           ); })}
         </ul>
       </nav>
@@ -70,6 +71,23 @@ const Lignes = ({ items }: { items: (readonly [string, ReactNode] | false)[] }) 
 const Resultat = ({ children }: { children: ReactNode }) => <section aria-live="polite" className="panneau divide-y divide-border overflow-hidden">{children}</section>;
 const Note = ({ children }: { children: ReactNode }) => <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">{children}</p>;
 
+const DEPASSE = " border-erreur font-semibold text-erreur";
+
+/** Valeur retenue en grand : rouge si le seuil est dépassé, vert sinon, avec la nature de l'infraction en toutes lettres. */
+function Verdict({ nom, valeur, depasse, detail, classe }: { nom: string; valeur: string; depasse: boolean; detail: string; classe: number }) {
+  const nature = classe ? "contravention" : "delit";
+  return (
+    <div className={`space-y-3 p-5 sm:p-6 ${depasse ? "bg-erreur/8" : "bg-ok/8"}`}>
+      <p className="text-sm font-medium text-muted-foreground">{nom}</p>
+      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <strong className={`text-4xl font-bold tracking-tight tabular-nums sm:text-5xl ${depasse ? "text-erreur" : "text-ok"}`}>{valeur}</strong>
+        <span className={`font-semibold ${depasse ? "text-erreur" : "text-ok"}`}>{detail}</span>
+      </p>
+      {depasse && <p className="inline-flex rounded-full px-3.5 py-1.5 text-sm font-semibold" style={{ background: `var(--${nature})`, color: `var(--${nature}-texte)` }}>{classe ? `Infraction contraventionnelle, ${classe}${classe === 1 ? "re" : "e"} classe` : "Infraction délictuelle"}</p>}
+    </div>
+  );
+}
+
 function CodeRetenu({ natinf }: { natinf: number }) {
   const { data: base, ...etat } = useBase();
   if (!base) return <div className="px-4"><Etat {...etat} /></div>;
@@ -77,7 +95,7 @@ function CodeRetenu({ natinf }: { natinf: number }) {
   if (!f) return <p className="px-4 py-3 text-sm">Le code {natinf} ne figure plus dans la liste officielle. Ne pas l'utiliser.</p>;
   return (
     <Link to={`/infraction/${natinf}`} className="block space-y-4 p-4 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:p-5">
-      <span className="flex items-center gap-4"><Cartouche n={natinf} nature={f.nature} grand /><NatureLabel nature={f.nature} classe={f.classe} /></span>
+      <Cartouche n={natinf} nature={f.nature} classe={f.classe} grand />
       <span className="libelle block">{f.qualification}</span>
     </Link>
   );
@@ -98,13 +116,14 @@ function Vitesse() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Choix label="Appareil" value={radar} onChange={setRadar} options={[["fixe", "À poste fixe"], ["mouvement", "Dans un véhicule en mouvement"], ["deduite", "Marge déjà déduite"]]} />
         <Choix label="Vitesse autorisée (km/h)" value={limite} onChange={setLimite} options={LIMITES.map((l) => [String(l), String(l)] as const)} />
-        <Champ label={radar === "deduite" ? "Vitesse retenue (km/h)" : "Vitesse mesurée (km/h)"}><input className="champ tabular-nums" inputMode="numeric" maxLength={3} value={saisie} onChange={(e) => setSaisie(e.target.value.replace(/\D/g, ""))} /></Champ>
+        <Champ label={radar === "deduite" ? "Vitesse retenue (km/h)" : "Vitesse mesurée (km/h)"}><input className={`champ tabular-nums${r && r.exces > 0 ? DEPASSE : ""}`} inputMode="numeric" maxLength={3} value={saisie} onChange={(e) => setSaisie(e.target.value.replace(/\D/g, ""))} /></Champ>
       </div>
       <Resultat>
         {!r ? <p className="px-5 py-8 text-center text-muted-foreground">{saisie ? "Vitesse improbable, vérifiez la saisie" : "Entrez une vitesse"}</p> : <>
-          {r.natinf ? <CodeRetenu natinf={r.natinf} /> : <p className="px-5 py-6 text-xl font-semibold text-ok">Aucun excès retenu</p>}
+          <Verdict nom="Vitesse retenue" valeur={`${r.retenue} km/h`} depasse={r.exces > 0} detail={r.exces > 0 ? `${r.exces} km/h de trop` : "Aucun excès retenu"} classe={r.classe} />
+          {r.natinf && <CodeRetenu natinf={r.natinf} />}
           <Lignes items={[
-            ["Vitesse retenue", `${r.retenue} km/h${r.exces > 0 ? `, soit ${r.exces} km/h de trop` : ""}`],
+            ["Vitesse autorisée", `${limite} km/h`],
             r.natinf !== null && ["Points", r.points ? `${r.points} point${r.points > 1 ? "s" : ""} en moins` : "Aucun retrait"],
             r.classe > 0 && ["Amende", amende(r.classe)],
             r.delit && ["Peine", "3 mois d'emprisonnement et 3 750 € d'amende. Amende forfaitaire possible : 300 €, minorée 250 €, majorée 600 €"],
@@ -132,14 +151,16 @@ function Alcool() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Choix label="Mesure" value={mesure} onChange={(m) => { setMesure(m); setSaisie(""); }} options={[["air", "Air expiré, éthylomètre"], ["sang", "Analyse de sang"]]} />
         <Choix label="Conducteur" value={conducteur} onChange={setConducteur} options={[["general", "Cas général"], ["probatoire", "Permis probatoire"], ["transport", "Transport en commun"], ["ead", "Soumis à l'éthylotest anti-démarrage"]]} />
-        <Champ label={`Taux mesuré (${unite})`}><input className="champ tabular-nums" inputMode="decimal" value={saisie} onChange={(e) => /^\d{0,2}([.,]\d{0,3})?$/.test(e.target.value) && setSaisie(e.target.value)} /></Champ>
+        <Champ label={`Taux mesuré (${unite})`}><input className={`champ tabular-nums${r?.natinf ? DEPASSE : ""}`} inputMode="decimal" value={saisie} onChange={(e) => /^\d{0,2}([.,]\d{0,3})?$/.test(e.target.value) && setSaisie(e.target.value)} /></Champ>
         {mesure === "air" && <Choix label="Marge d'erreur" value={marge} onChange={setMarge} options={[["non", "À déduire"], ["oui", "Déjà déduite"]]} />}
       </div>
       <Resultat>
         {!r ? <p className="px-5 py-8 text-center text-muted-foreground">{ok && improbable ? `Taux improbable, vérifiez l'unité (${unite})` : "Entrez un taux"}</p> : <>
-          {r.natinf ? <CodeRetenu natinf={r.natinf} /> : <p className="px-5 py-6 text-xl font-semibold text-ok">Sous le seuil</p>}
+          <Verdict nom="Taux retenu" valeur={`${fr(r.retenu)} ${unite}`} depasse={r.natinf !== null} detail={r.natinf !== null ? "Taux dépassé" : "Sous le seuil"} classe={r.delit ? 0 : 4} />
+          {r.delit && <p className="flex items-start gap-3 bg-erreur/8 p-5 font-semibold text-erreur sm:px-6"><FileText className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />Procédure papier obligatoire, pas de PVe</p>}
+          {r.natinf && <CodeRetenu natinf={r.natinf} />}
           <Lignes items={[
-            ["Taux retenu", `${fr(r.retenu)} ${unite}`],
+            ["Seuils pour ce conducteur", `Contravention dès ${fr(r.seuil)} ${unite}, délit dès ${fr(r.seuilDelit)} ${unite}`],
             r.points > 0 && ["Points", `${r.points} points en moins`],
             r.natinf !== null && !r.delit && ["Amende", amende(4)],
             r.natinf !== null && !r.delit && ["Suspension", "Peine complémentaire de 3 ans au plus"],

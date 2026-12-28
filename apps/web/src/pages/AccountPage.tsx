@@ -4,6 +4,7 @@ import { LayoutDashboard, MessageSquareText, UserRound } from "lucide-react";
 import { Cartouche, Etat } from "@/components/commun";
 import { Champ, Formulaire, Segments, val } from "@/components/formulaire";
 import { Carte, Espace, Indicateur, Indicateurs, Vide } from "@/components/tableau";
+import { demander } from "@/components/dialogue";
 import { Button } from "@/components/ui/button";
 import { COMPTES_ACTIFS, RESPONSABLE, connecter, deconnecter, enregistrerProfil, envoyerSuggestion, inscrire, mesDonnees, mesSuggestions, supprimerCompte, type Profil, type Suggestion } from "@/lib/compte";
 import { dateFr } from "@/lib/data";
@@ -54,10 +55,10 @@ function MonEspace({ user, profil, admin, reload }: { user: User; profil: Profil
             <h2>Mes données</h2>
             <p className="text-sm text-muted-foreground">La suppression efface votre compte, votre profil et vos suggestions. Elle est définitive.</p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => telechargerDonnees(user).catch((e: Error) => alert(e.message))}>Télécharger mes données</Button>
+              <Button variant="outline" onClick={() => telechargerDonnees(user).catch((e: Error) => demander({ titre: "Téléchargement impossible", texte: e.message }))}>Télécharger mes données</Button>
               <Button variant="danger" onClick={async () => {
-                if (!confirm("Supprimer définitivement votre compte, votre profil et vos suggestions ?")) return;
-                try { await supprimerCompte(); reload(); } catch (e) { alert((e as Error).message); }
+                if (!(await demander({ titre: "Supprimer votre compte ?", texte: "Le compte, le profil et les suggestions seront effacés définitivement.", action: "Supprimer", danger: true }))) return;
+                try { await supprimerCompte(); reload(); } catch (e) { demander({ titre: "Suppression impossible", texte: (e as Error).message }); }
               }}>Supprimer mon compte</Button>
             </div>
           </section>
@@ -108,7 +109,7 @@ function Ensemble({ liste }: { liste: Liste }) {
           {liste.data.length ? <ul className="divide-y divide-border">{liste.data.slice(0, 4).map((x) => <Suivi key={x.id} x={x} court />)}</ul> : <Vide>Signalez une erreur ou proposez une idée, vous suivrez la réponse ici</Vide>}
         </Carte>
         <Carte titre="Mes favoris" lien={<Link className="lien text-sm" to="/listes">Toutes mes listes</Link>}>
-          {favoris.length ? <ul className="space-y-1">{favoris.slice(0, 5).map((n) => { const f = base?.get(n); return f && <li key={n}><Link to={`/infraction/${n}`} className="-mx-2 flex items-center gap-3 rounded-lg p-2 hover:bg-muted"><Cartouche n={n} nature={f.nature} /><span className="libelle min-w-0 flex-1 truncate">{f.qualification}</span></Link></li>; })}</ul> : <Vide>Touchez l'étoile d'une fiche pour la retrouver ici</Vide>}
+          {favoris.length ? <ul className="space-y-1">{favoris.slice(0, 5).map((n) => { const f = base?.get(n); return f && <li key={n}><Link to={`/infraction/${n}`} className="-mx-2 flex items-center gap-3 rounded-lg p-2 hover:bg-muted"><Cartouche n={n} nature={f.nature} classe={f.classe} /><span className="libelle min-w-0 flex-1 truncate">{f.qualification}</span></Link></li>; })}</ul> : <Vide>Touchez l'étoile d'une fiche pour la retrouver ici</Vide>}
         </Carte>
       </div>
     </div>
@@ -128,7 +129,7 @@ function Connexion({ onOk }: { onOk: () => void }) {
   const [params, setParams] = useSearchParams();
   const creer = params.has("creer");
   return (
-    <div className="mx-auto max-w-md space-y-8 sm:pt-6">
+    <div className="dark scene text-foreground rounded-[2rem] p-4 sm:p-14"><div className="verre relative mx-auto max-w-md space-y-7 rounded-[1.75rem] p-5 sm:p-8">
       <div className="space-y-2">
         <h1>{creer ? "Créer un compte" : "Se connecter"}</h1>
         <p className="text-muted-foreground">Un compte sert à signaler une erreur et à suivre la réponse. Tout le reste marche sans.</p>
@@ -144,7 +145,7 @@ function Connexion({ onOk }: { onOk: () => void }) {
         {creer && <p className="text-sm text-muted-foreground">E-mail et mot de passe servent à gérer votre compte et vos suggestions. <Link className="lien" to="/confidentialite">Durée, accès et droits</Link></p>}
       </Formulaire>}
       {!creer && <p className="text-sm text-muted-foreground">Mot de passe oublié ? <Link className="lien" to="/contact">Écrivez-nous</Link></p>}
-    </div>
+    </div></div>
   );
 }
 

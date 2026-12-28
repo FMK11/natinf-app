@@ -23,7 +23,7 @@ export function ChangementsPage() {
       <Segments label="Type de changement" value={type} onChange={(t) => { setType(t); setN(50); }} options={TYPES.map(([id, l]) => [id, `${l} (${data.changes.filter((c) => c.type === id).length})`] as const)} />
       <ul className="panneau divide-y divide-border overflow-hidden text-sm">
         {items.slice(0, n).map((c) => {
-          const corps = <><span><Cartouche n={c.n} nature={base?.get(c.n)?.nature ?? "autre"} /></span><span className="min-w-0 flex-1 sm:pt-1"><span className="libelle block">{c.q}</span>{c.champs && <span className="mt-1 block text-muted-foreground">Modifié : {c.champs.join(", ")}</span>}</span></>;
+          const corps = <><span><Cartouche n={c.n} nature={base?.get(c.n)?.nature ?? "autre"} classe={base?.get(c.n)?.classe ?? 0} /></span><span className="min-w-0 flex-1 sm:pt-1"><span className="libelle block">{c.q}</span>{c.champs && <span className="mt-1 block text-muted-foreground">Modifié : {c.champs.join(", ")}</span>}</span></>;
           const cls = "flex flex-col gap-2 px-4 py-4 sm:flex-row sm:gap-5";
           return <li key={c.n}>{type === "suppression" ? <div className={cls}>{corps}</div> : <Link to={`/infraction/${c.n}`} className={`${cls} hover:bg-muted/60`}>{corps}</Link>}</li>;
         })}
