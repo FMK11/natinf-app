@@ -6,7 +6,7 @@ import { AMENDE_MAX, dateFr, libelleNature, sigle, teinte, type Infraction, type
 import { jourLocal, type Astreinte, type Dossier } from "./carnet";
 import type { Fabrique } from "./exports";
 import type { Resume } from "./resume";
-import { AVERTISSEMENT, droitsPour, duree, echeance, enHeures, maximum, MOTIFS, REGIMES, totaux, type GardeAVue } from "./gav";
+import { AVERTISSEMENT, droitsPour, duree, echeance, enHeures, MOTIFS, REGIMES, totaux, type GardeAVue } from "./gav";
 import { jourDe, type Journee } from "./journee";
 import { mesures } from "./mesures";
 import type { Redaction } from "./natinfo";
@@ -207,7 +207,7 @@ export async function pdfGav(g: GardeAVue, trouver: (n: number) => Infraction | 
   d.section("Mesure");
   ligne("Régime", `${r.nom}, ${r.articles}`); ligne("Début", g.debut ? complet(new Date(g.debut).getTime()) : h("")); if (g.notification) ligne("Notification des droits", h(g.notification));
   if (g.deja) ligne("Temps déjà passé, mêmes faits", enHeures(g.deja * 60_000));
-  ligne("Durée autorisée", `${duree(g)} heures, sur ${maximum(g.regime)} au plus pour ce régime`); if (g.debut) ligne("Échéance", complet(echeance(g)));
+  ligne("Durée autorisée", g.prolongations.length ? `${duree(g)} heures, dont ${duree(g) - r.base} de prolongation` : `${r.base} heures, sans prolongation`); if (g.debut) ligne("Échéance", complet(echeance(g)));
   if (g.motifs.length) ligne("Motifs (art. 62-2)", g.motifs.map((m) => MOTIFS[m]).filter(Boolean).join(", "));
   ligne("Fin de la mesure", g.fin ? [complet(new Date(g.fin).getTime()), g.issue].filter(Boolean).join(", ") : "Mesure en cours à l'export");
   if (g.natinfs.length) {

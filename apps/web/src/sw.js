@@ -75,6 +75,29 @@ self.addEventListener("fetch", (e) => {
   else e.respondWith(caches.match(request, SANS_VARY).then((hit) => hit ?? auPassage(request)));
 });
 
+/**
+ * Alerte de garde à vue, app fermée. Le signal reçu est vide : le texte vient de la copie locale écrite par src/lib/push.ts.
+ * Une notification est toujours affichée, sinon le navigateur retire l'autorisation.
+ */
+self.addEventListener("push", (e) => {
+  e.waitUntil((async () => {
+    const lu = await caches.open("natinf-rappels").then((c) => c.match("gav")).then((r) => r?.json()).catch(() => null);
+    const maintenant = Date.now(), commun = { icon: "icon-192.png", badge: "icon-192.png", requireInteraction: true };
+    const visible = (await self.clients.matchAll({ type: "window" })).some((c) => c.visibilityState === "visible");
+    // 60 secondes de marge : le signal peut arriver un peu avant l'heure
+    const proches = (lu?.mesures ?? []).filter((g) => g.fin - maintenant <= 181 * 60000);
+    if (lu?.essai && Math.abs(maintenant - lu.essai) < 10 * 60000) await self.registration.showNotification("Essai réussi", { ...commun, body: "Les alertes de garde à vue arrivent bien, même app fermée.", tag: "gav-essai", data: { chemin: "#/gav" } });
+    else if (!proches.length) await self.registration.showNotification("Garde à vue : vérifiez l'échéance", { ...commun, body: "Ouvrez NAT-INF pour voir le temps restant.", tag: "gav", data: { chemin: "#/gav" } });
+    for (const g of proches) {
+      const m = Math.round((g.fin - maintenant) / 60000), reste = `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+      await self.registration.showNotification(m > 0 ? `Garde à vue : il reste ${reste}` : "Garde à vue : délai écoulé", {
+        ...commun, tag: `gav-${g.id}`, renotify: !visible, silent: visible, data: { chemin: `#/gav/${g.id}` },
+        body: `Personne ${g.rang}. ${g.suite ? "Enregistrez la prolongation accordée ou actez la fin de la mesure." : "Aucune autre prolongation n'est prévue pour ce régime. Actez la fin de la mesure."}`,
+      });
+    }
+  })());
+});
+
 // Rappel de garde à vue : ouvre la fiche dans l'app déjà ouverte, sinon lance l'app.
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

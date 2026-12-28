@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { BellRing, CalendarPlus, CircleStop, Download, Languages, Plus, Trash2 } from "lucide-react";
+import { BellOff, BellRing, CalendarPlus, CircleStop, Download, Languages, Plus, Trash2, WifiOff } from "lucide-react";
 import { Enregistre, pl, Prudence, quand, Vide } from "@/components/carnet";
 import { ChoisirInfractions } from "@/components/choisir";
 import { Etat, Retour } from "@/components/commun";
@@ -13,9 +13,10 @@ import { Button } from "@/components/ui/button";
 import { enregistrer, instant, lister, nouvelId, nouvelleGav, useFiche } from "@/lib/carnet";
 import { exporter } from "@/lib/exports";
 import { ACTIONS, active, agenda, droitsPour, droitVide, duree, echeance, enHeures, etapeSuivante, etatGav, formaterProcedure, ISSUES, maximum, MOTIFS, procedureValide, REGIMES, totaux, type Action, type Droit, type GardeAVue, type RegimeId } from "@/lib/gav";
-import { autoriserNotifications, NOTIFICATIONS, useMaintenant } from "@/lib/gavs";
+import { autoriserNotifications, NOTIFICATIONS, useGavs, useMaintenant } from "@/lib/gavs";
 import { MODELES, useDroits } from "@/lib/droits";
 import { useAsync, useBase } from "@/lib/hooks";
+import { activerPush, arreterPush, essayerPush, PUSH_POSSIBLE, usePush } from "@/lib/push";
 import { getBase } from "@/lib/data";
 
 type Changer = (p: Partial<GardeAVue> | ((g: GardeAVue) => Partial<GardeAVue>)) => void;
@@ -77,7 +78,7 @@ function FicheGav({ id }: { id: string }) {
       <Decompte g={v} changer={changer} onExport={exporterPdf} />
       <Bloc titre="Mesure">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Champ label="Régime" aide={`${r.detail} (${r.articles})`}><select className="champ" value={v.regime} onChange={(e) => void changerRegime(e.target.value as RegimeId)}>{Object.entries(REGIMES).map(([k, x]) => <option key={k} value={k}>{x.nom}, {maximum(k as RegimeId)} h au plus</option>)}</select></Champ>
+          <Champ label="Régime" aide={`${r.detail} (${r.articles}). Durée de départ : ${r.base} heures. Avec toutes les prolongations accordées : ${maximum(v.regime)} heures.`}><select className="champ" value={v.regime} onChange={(e) => void changerRegime(e.target.value as RegimeId)}>{Object.entries(REGIMES).map(([k, x]) => <option key={k} value={k}>{x.nom} : {x.base} h, prolongeable</option>)}</select></Champ>
           <Champ label="Numéro de procédure" aide={v.procedure && !procedureValide(v.procedure) ? "Forme attendue : XXXXX-XXXXX-ANNÉE" : "XXXXX-XXXXX-ANNÉE"}><input className="champ tabular-nums" value={v.procedure} placeholder="00000-00000-2026" onChange={(e) => changer({ procedure: formaterProcedure(e.target.value) })} autoComplete="off" /></Champ>
           <Champ label={retenue ? "Début de la retenue" : "Début de la garde à vue"} aide="Heure de l'interpellation, ou du début de l'audition si la personne est venue d'elle-même"><input className="champ" type="datetime-local" value={v.debut} onChange={(e) => e.target.value && changer({ debut: e.target.value })} /></Champ>
           <Champ label="Notification des droits"><input className="champ" type="datetime-local" value={v.notification} onChange={(e) => changer({ notification: e.target.value })} /></Champ>
@@ -129,7 +130,7 @@ function Decompte({ g, changer, onExport }: { g: GardeAVue; changer: Changer; on
     <section data-teinte={teinte} className="panneau space-y-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div><p className="text-sm text-muted-foreground">{niveau === "depasse" ? "Délai dépassé de" : "Temps restant"}</p><p className="font-titre text-5xl font-semibold tabular-nums leading-tight text-(--teinte) sm:text-6xl">{enHeures(reste)}</p></div>
-        <p className="text-sm leading-relaxed sm:text-right"><span className="block font-semibold">Échéance : {quand(echeance(g))}</span><span className="text-muted-foreground">{total} heures autorisées sur {maximum(g.regime)} possibles</span></p>
+        <p className="text-sm leading-relaxed sm:text-right"><span className="block font-semibold">Échéance : {quand(echeance(g))}</span><span className="text-muted-foreground">{g.prolongations.length ? `${total} heures autorisées, prolongation comprise` : `${total} heures de départ, sans prolongation`}</span></p>
       </div>
       <div role="progressbar" aria-label="Temps écoulé" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, Math.max(0, (passe / (total * 3_600_000)) * 100)))} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full origin-left bg-(--teinte) transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(1, Math.max(0, passe / (total * 3_600_000)))})` }} /></div>
       {niveau !== "ok" && <p role="alert" className="rounded-2xl bg-(--teinte-fond) px-4 py-3 leading-relaxed">{suite ? <>Aucune prolongation n'est renseignée pour la suite. <a className="lien font-semibold" href="#prolongations" onClick={(e) => { e.preventDefault(); document.getElementById("prolongations")?.scrollIntoView({ block: "start" }); }}>Renseigner la prolongation</a>, ou actez la fin de la mesure.</> : "Aucune autre prolongation n'est prévue pour ce régime. Actez la fin de la mesure."}</p>}
@@ -143,11 +144,32 @@ function Decompte({ g, changer, onExport }: { g: GardeAVue; changer: Changer; on
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => { setFin(instant()); setFinir(true); }}><CircleStop className="size-4" />Acter la fin de la mesure</Button>
           <Button variant="outline" onClick={versAgenda}><CalendarPlus className="size-4" />Alarmes dans l'agenda</Button>
-          {notif === "default" && <Button variant="outline" onClick={() => void autoriserNotifications().then(() => setNotif(Notification.permission))}><BellRing className="size-4" />Activer les notifications</Button>}
         </div>
       )}
-      <p className="text-sm leading-relaxed text-muted-foreground">{notif === "granted" ? "Notification à 3 heures, 1 heure et 15 minutes de la fin, tant que l'app reste ouverte ou en arrière-plan." : notif === "denied" ? "Les notifications sont bloquées pour NAT-INF dans les réglages de votre appareil." : NOTIFICATIONS ? "Activez les notifications pour être prévenu avant la fin." : "Sur iPhone, installez l'app sur l'écran d'accueil pour recevoir les notifications."} App fermée, seules les alarmes de l'agenda sonnent : refaites-les après chaque prolongation.</p>
+      <Alertes notif={notif} relire={() => setNotif(Notification.permission)} />
     </section>
+  );
+}
+
+/** Alertes avant l'échéance. Celles qui marchent app fermée passent par le serveur, donc seulement après accord. */
+function Alertes({ notif, relire }: { notif: NotificationPermission | false; relire: () => void }) {
+  const push = usePush(), gavs = useGavs(), [mot, setMot] = useState<{ ok?: string; ko?: string }>({}), [occupe, setOccupe] = useState(false);
+  const faire = (f: () => Promise<unknown>, ok: string) => { setOccupe(true); setMot({}); void f().then(() => setMot({ ok }), (e: Error) => setMot({ ko: e.message })).finally(() => { setOccupe(false); relire(); }); };
+  const activer = async () => {
+    if (await demander({ titre: "Alertes app fermée", texte: "Important : le téléphone doit avoir du réseau pour recevoir les alertes. Sans réseau, aucune alerte n'arrive.\n\nPour vous prévenir quand l'app est fermée, un serveur doit connaître deux choses : l'adresse technique de notification de cet appareil et les heures d'alerte.\n\nNi votre compte, ni la procédure, ni la personne, ni vos notes ne sont envoyés. Chaque heure est effacée après l'alerte, et vous pouvez tout arrêter ici.", action: "Activer les alertes" })) faire(() => activerPush(gavs), "Alertes activées");
+  };
+  if (!NOTIFICATIONS) return <p className="text-sm leading-relaxed text-muted-foreground">Sur iPhone, installez l'app sur l'écran d'accueil pour recevoir les alertes. Sinon, ajoutez les alarmes à l'agenda.</p>;
+  return (
+    <div className="space-y-3 border-t border-border pt-5">
+      <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">{notif === "denied" ? "Les notifications sont bloquées pour NAT-INF : autorisez-les dans les réglages de l'appareil." : push === "ok" ? "Alertes activées, même app fermée : à 3 heures, 1 heure et 15 minutes de la fin, puis à l'échéance." : push === "attente" ? "Les nouvelles heures d'alerte ne sont pas encore envoyées. Ouvrez l'app avec du réseau." : "Sans les alertes, vous n'êtes prévenu que si l'app reste ouverte ou en arrière-plan."}</p>
+      {PUSH_POSSIBLE && notif !== "denied" && <p className="flex max-w-prose gap-3 rounded-2xl bg-(--c5-fond) px-4 py-3 text-sm leading-relaxed"><WifiOff className="mt-0.5 size-4 shrink-0" /><span><strong className="font-semibold">Important : le téléphone doit avoir du réseau.</strong> Sans réseau, aucune alerte n'arrive app fermée. Ajoutez aussi les alarmes à l'agenda : elles sonnent sans réseau.</span></p>}
+      {notif !== "denied" && <div className="flex flex-wrap items-center gap-3">
+        {push === "non" ? (PUSH_POSSIBLE ? <Button variant="outline" size="sm" disabled={occupe} onClick={() => void activer()}><BellRing className="size-4" />Activer les alertes app fermée</Button>
+          : notif === "default" && <Button variant="outline" size="sm" onClick={() => void autoriserNotifications().then(relire)}><BellRing className="size-4" />Activer les notifications</Button>)
+          : <><Button variant="outline" size="sm" disabled={occupe} onClick={() => faire(() => essayerPush(gavs), "Fermez l'app : l'alerte d'essai arrive dans une à deux minutes")}><BellRing className="size-4" />Essayer</Button><Button variant="ghost" size="sm" disabled={occupe} onClick={() => faire(arreterPush, "Alertes arrêtées")}><BellOff className="size-4" />Arrêter</Button></>}
+      </div>}
+      {(mot.ok || mot.ko) && <p role={mot.ko ? "alert" : "status"} className={`text-sm ${mot.ko ? "text-erreur" : "text-muted-foreground"}`}>{mot.ko ?? mot.ok}</p>}
+    </div>
   );
 }
 
@@ -189,7 +211,7 @@ function Prolongations({ g, changer }: { g: GardeAVue; changer: Changer }) {
   const heures = h ?? e?.heures[0] ?? 0, reste = echeance(g) - Date.now();
   const ajouter = () => { changer((x) => ({ prolongations: [...x.prolongations, { id: nouvelId(), heures, le, autorite: autorite || e!.autorite }] })); setAccordee(false); setH(undefined); setAutorite(""); };
   return (
-    <div id="prolongations" className="scroll-mt-28"><Bloc titre="Prolongations" cote={<span className="text-sm text-muted-foreground">{maximum(g.regime)} heures au plus pour ce régime</span>}>
+    <div id="prolongations" className="scroll-mt-28"><Bloc titre="Prolongations" cote={<span className="text-sm text-muted-foreground">{maximum(g.regime)} heures au plus, si toutes sont accordées</span>}>
       {g.prolongations.length > 0 && <ol className="divide-y divide-border rounded-2xl border border-border">{g.prolongations.map((p, k) => (
         <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3"><span className="font-semibold tabular-nums">{k + 1}. {p.heures} heures</span><span className="min-w-0 flex-1 basis-52 text-sm text-muted-foreground">{[p.autorite, p.le && `décision du ${quand(p.le)}`].filter(Boolean).join(", ")}</span>
           {k === g.prolongations.length - 1 && !g.fin && <Button size="sm" variant="danger" onClick={async () => { if (await demander({ titre: "Retirer cette prolongation ?", texte: `Le décompte perdra ${p.heures} heures.`, action: "Retirer", danger: true })) changer((x) => ({ prolongations: x.prolongations.slice(0, -1) })); }}>Retirer</Button>}</li>

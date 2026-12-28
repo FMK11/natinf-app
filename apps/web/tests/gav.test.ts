@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { agenda, droitsPour, echeance, etapeSuivante, etatGav, formaterProcedure, maximum, procedureValide, rappelDu, totaux, type GardeAVue } from "../src/lib/gav.ts";
+import { agenda, droitsPour, duree, echeance, etapeSuivante, etatGav, formaterProcedure, maximum, procedureValide, rappelDu, REGIMES, totaux, type GardeAVue } from "../src/lib/gav.ts";
 import { debutDe, finDe, jourDe, statut } from "../src/lib/journee.ts";
 import { lirePage } from "../scripts/sync-droits.ts";
 
@@ -72,4 +72,8 @@ test("lecture de la page des formulaires", () => {
   const a = (n: string, t: string) => `<a href="/sites/default/files/2026-12/${n}.pdf"><span>${t}</span></a>`;
   const { trouves } = lirePage(a("x", "Télécharger le formulaire GAV - Majeur - Trafic de stup&eacute;fiants en peul FF PDF - 1 Ko") + a("y", "Télécharger le formulaire GAV - Mineur de plus de 16 ans - 706-73 CPP en fran&ccedil;ais PDF - 1 Ko") + '<a href="https://ailleurs.test/z.pdf">Télécharger le formulaire GAV - Majeur - Droit commun en turc PDF</a>');
   assert.deepEqual(trouves.map((x) => [x.langue, x.type, x.du]), [["peul FF", "stups", "2026-12"], ["français", "mineur16", "2026-12"]]);
+});
+
+test("toute garde à vue part de 24 heures, la retenue de 12, sans prolongation d'office", () => {
+  for (const [k, r] of Object.entries(REGIMES)) assert.equal(duree({ regime: k as keyof typeof REGIMES, prolongations: [] }), k === "retenue" ? 12 : 24, r.nom);
 });

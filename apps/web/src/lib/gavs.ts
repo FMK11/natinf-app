@@ -3,6 +3,7 @@ import { demander } from "@/components/dialogue";
 import { lister } from "./carnet";
 import { active, echeance, enHeures, etatGav, rappelDu, type GardeAVue } from "./gav";
 import { quandModifie } from "./modifs";
+import { planifier, pushAJour } from "./push";
 
 /** Gardes à vue en cours, tenues à jour pour l'en-tête et les rappels. */
 let actives: GardeAVue[] = [];
@@ -10,6 +11,7 @@ const subs = new Set<() => void>();
 async function relire() {
   actives = (await lister("gav").catch(() => [])).filter(active).sort((a, b) => echeance(a) - echeance(b));
   subs.forEach((f) => f());
+  void planifier(actives).catch(() => undefined); // sans réseau : refait au contrôle suivant
 }
 let pret = false;
 function demarrer() { if (pret) return; pret = true; void relire(); quandModifie(() => void relire()); }
@@ -44,7 +46,8 @@ async function controler(ouvrir: (id: string) => void) {
     const { reste, suite } = etatGav(g), titre = reste > 0 ? `Garde à vue : il reste ${enHeures(reste)}` : "Garde à vue : délai écoulé";
     const texte = `Personne ${g.rang}. ${suite ? "Aucune prolongation n'est renseignée pour la suite. Enregistrez la prolongation accordée ou actez la fin de la mesure." : "Aucune autre prolongation n'est prévue pour ce régime. Actez la fin de la mesure."}`;
     let vu = false;
-    if (NOTIFICATIONS && Notification.permission === "granted") {
+    // Avec les alertes app fermée, la notification vient du serveur : ne pas la doubler
+    if (NOTIFICATIONS && Notification.permission === "granted" && !pushAJour()) {
       const reg = await navigator.serviceWorker.getRegistration();
       if (reg) try { await reg.showNotification(titre, { body: texte, tag: `gav-${g.id}`, icon: "icon-192.png", badge: "icon-192.png", requireInteraction: true, renotify: true, data: { chemin: `#/gav/${g.id}` } } as NotificationOptions); vu = true; } catch { /* notifications coupées dans le système : la fenêtre prend le relais */ }
     }
