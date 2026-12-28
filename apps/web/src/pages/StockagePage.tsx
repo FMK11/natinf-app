@@ -65,7 +65,7 @@ export function StockagePage() {
       <Sauvegarde onFin={c.reload} />
       <p role="status" className="text-sm font-medium text-ok">{fait}</p>
       {(lots.length > 0 || choisis.length > 0) && (
-        <div className="verre sticky bottom-24 z-[1] flex items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2 md:bottom-4"><span className="tabular-nums">{octets(gain)} à libérer</span><Button size="sm" disabled={occupe} onClick={purger}><Trash2 className="size-4" />{occupe ? "Suppression" : "Supprimer la sélection"}</Button></div>
+        <div className="verre sticky bottom-24 z-[1] flex items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2 lg:bottom-4"><span className="tabular-nums">{octets(gain)} à libérer</span><Button size="sm" disabled={occupe} onClick={purger}><Trash2 className="size-4" />{occupe ? "Suppression" : "Supprimer la sélection"}</Button></div>
       )}
     </div>
   );

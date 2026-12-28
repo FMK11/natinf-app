@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { BookOpen, BookText, Calculator, CircleUserRound, Download, Inbox, LayoutGrid, Moon, Search, Sun, WifiOff } from "lucide-react";
 import { BandeauMaj } from "@/components/maj";
@@ -48,14 +48,14 @@ const DANS_CARNET = /^\/(carnet|listes|dossiers|astreintes|gav|droits|notes|comp
 function Navigation() {
   const { pathname } = useLocation(), alertes = useAlertes().length;
   return (
-    <nav aria-label="Navigation principale" className="max-md:verre fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 rounded-full p-1 md:static md:p-0">
-      <ul className="flex md:gap-1">
+    <nav aria-label="Navigation principale" className="max-lg:verre max-lg:mx-auto max-lg:max-w-xl fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 rounded-full p-1 lg:static lg:p-0">
+      <ul className="flex lg:gap-1">
         {ONGLETS.map(({ to, label, icon: Icon }) => (
-          <li key={to} className="flex-1 md:flex-none">
-            <Link to={to} aria-label={to === "/carnet" && alertes ? `${label}, ${alertes} changement${alertes > 1 ? "s" : ""} à lire` : undefined} aria-current={(to === "/carnet" ? DANS_CARNET.test(pathname) : to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`)) ? "page" : undefined} className="relative group flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium text-foreground/75 hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:bg-foreground/10 aria-[current=page]:text-foreground md:h-10 md:px-3.5 md:text-[0.9375rem] md:hover:bg-foreground/8 md:aria-[current=page]:bg-bouton md:aria-[current=page]:text-bouton-texte">
-              <span className="grid place-items-center md:hidden"><Icon className="size-5" strokeWidth={1.75} /></span>
+          <li key={to} className="flex-1 lg:flex-none">
+            <Link to={to} aria-label={to === "/carnet" && alertes ? `${label}, ${alertes} changement${alertes > 1 ? "s" : ""} à lire` : undefined} aria-current={(to === "/carnet" ? DANS_CARNET.test(pathname) : to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`)) ? "page" : undefined} className="relative group flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium text-foreground/75 hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:bg-foreground/10 aria-[current=page]:text-foreground lg:h-10 lg:px-3.5 lg:text-[0.9375rem] lg:hover:bg-foreground/8 lg:aria-[current=page]:bg-bouton lg:aria-[current=page]:text-bouton-texte">
+              <span className="grid place-items-center lg:hidden"><Icon className="size-5" strokeWidth={1.75} /></span>
               {label}
-              {to === "/carnet" && alertes > 0 && <span aria-hidden="true" className="absolute right-[calc(50%-1.5rem)] top-1 size-2.5 rounded-full border-2 border-background bg-(--crime) md:right-1.5 md:top-1.5" />}
+              {to === "/carnet" && alertes > 0 && <span aria-hidden="true" className="absolute right-[calc(50%-1.5rem)] top-1 size-2.5 rounded-full border-2 border-background bg-(--crime) lg:right-1.5 lg:top-1.5" />}
             </Link>
           </li>
         ))}
@@ -77,11 +77,23 @@ function Veilleur() {
 
 /** Dans l'en-tête tant que l'app n'est pas installée. */
 function BoutonInstaller() {
-  const { data: s } = useSession();
+  const { data: s } = useSession(), gav = useGavs().length > 0;
   if (!useInstallable()) return null;
+  // Une garde à vue en cours prend sa place : l'installation reste proposée dans « Plus »
+  if (gav) return <Button size="sm" className="max-xl:hidden" onClick={installer}><Download className="size-4" />Installer</Button>;
   // Un administrateur a une icône de plus : sur téléphone, le bouton se réduit à son icône pour tenir dans l'en-tête
   if (s?.admin) return <Button size="sm" className="max-sm:size-10 max-sm:px-0" onClick={installer} aria-label="Installer l'application"><Download className="size-4" /><span className="max-sm:hidden">Installer</span></Button>;
   return <Button size="sm" className="max-[430px]:px-3" onClick={installer}><Download className="size-4 max-[430px]:hidden" />Installer</Button>;
+}
+
+/** Le nom s'efface sur téléphone quand le décompte et une autre icône doivent tenir à côté. */
+function Marque({ enLigne }: { enLigne: boolean }) {
+  const n = useGavs().length, { data: s } = useSession(), serre = n > 0 && (n > 1 || !enLigne || Boolean(s?.admin));
+  return (
+    <Link to="/" aria-label="NAT-INF, accueil" className="flex items-center gap-2 whitespace-nowrap font-titre text-lg font-semibold min-[400px]:gap-2.5 min-[400px]:text-xl">
+      <Logo className="size-9 min-[400px]:size-10" /><span className={serre ? "max-sm:hidden" : n ? "max-[375px]:hidden" : undefined}>NAT-INF</span>
+    </Link>
+  );
 }
 
 /** Toujours visible : inviter à se connecter, ou montrer qui est connecté. */
@@ -113,11 +125,31 @@ function BoutonCompte() {
   );
 }
 
-/** Remonte en haut et rejoue une courte entrée quand on change de rubrique. */
+/** Titre de l'onglet : celui de la page, le numéro d'une fiche ou la recherche en cours. */
+function titreOnglet(pathname: string, search: string, h1?: string | null) {
+  const q = pathname === "/" ? new URLSearchParams(search).get("q")?.trim() : "", n = pathname.match(/^\/infraction\/(\d+)/)?.[1];
+  const titre = pathname === "/" ? (q ? `Recherche : ${q}` : "") : [n, h1].filter(Boolean).join(" ");
+  return titre ? `${titre} | NAT-INF` : "NAT-INF";
+}
+
+/** À chaque page : remonte en haut, donne le focus au contenu et nomme l'onglet. Une courte entrée rejoue quand la rubrique change. */
 function Rubrique({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
-  useEffect(() => { scrollTo(0, 0); }, [pathname]);
-  return <main key={pathname.split("/")[1]} className="flex-1 pt-6 motion-safe:animate-entree sm:pt-10">{children}</main>;
+  const { pathname, search } = useLocation(), main = useRef<HTMLElement>(null), premiere = useRef(pathname);
+  useEffect(() => {
+    scrollTo(0, 0);
+    if (premiere.current === pathname) return; // au lancement, le focus reste où le navigateur le met
+    premiere.current = "";
+    if (!main.current?.contains(document.activeElement)) main.current?.focus({ preventScroll: true });
+  }, [pathname]);
+  useEffect(() => {
+    // Beaucoup de pages n'ont leur titre qu'une fois les données chargées
+    const nommer = () => { const t = titreOnglet(pathname, search, main.current?.querySelector("h1")?.textContent); if (document.title !== t) document.title = t; };
+    nommer();
+    const o = new MutationObserver(nommer);
+    o.observe(main.current!, { childList: true, subtree: true, characterData: true });
+    return () => o.disconnect();
+  }, [pathname, search]);
+  return <main ref={main} tabIndex={-1} key={pathname.split("/")[1]} className="outline-none flex-1 pt-6 motion-safe:animate-entree sm:pt-10">{children}</main>;
 }
 
 export default function App() {
@@ -135,11 +167,11 @@ export default function App() {
         <header className="no-print sticky top-0 z-10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div className="verre relative mx-auto flex h-16 max-w-[73rem] items-center justify-between gap-3 rounded-full pl-3 pr-3 sm:pl-4">
             <div className="flex items-center gap-6">
-              <Link to="/" aria-label="NAT-INF, accueil" className="flex items-center gap-2 whitespace-nowrap font-titre text-lg font-semibold min-[400px]:gap-2.5 min-[400px]:text-xl"><Logo className="size-9 min-[400px]:size-10" />NAT-INF</Link>
+              <Marque enLigne={enLigne} />
               <Navigation />
             </div>
             <div className="flex items-center gap-1 sm:gap-2">
-              <DecompteEntete className="hidden xl:flex" />
+              <DecompteEntete />
               {!enLigne && <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><WifiOff className="size-4" /><span className="max-sm:sr-only">Hors ligne</span></span>}
               <Button variant="ghost" size="icon" className="size-10" onClick={basculer} aria-label={dark ? "Passer en thème clair" : "Passer en thème sombre"}>
                 {dark ? <Sun className="size-5" strokeWidth={1.75} /> : <Moon className="size-5" strokeWidth={1.75} />}
@@ -148,12 +180,11 @@ export default function App() {
               <BoutonInstaller />
             </div>
           </div>
-          <div className="mx-auto mt-2 flex max-w-[73rem] justify-center empty:hidden xl:hidden"><DecompteEntete className="flex shadow-sm" opaque /></div>
           <BandeauMaj />
         </header>
         <div className="mx-auto flex min-h-[calc(100dvh-4.75rem)] max-w-6xl flex-col px-4 sm:px-6">
           <Contenu />
-          <footer className="no-print mt-16 flex flex-col gap-3 border-t border-border pt-6 pb-32 text-sm text-muted-foreground md:flex-row md:justify-between md:pb-8">
+          <footer className="no-print mt-16 flex flex-col gap-3 border-t border-border pt-6 pb-32 text-sm text-muted-foreground md:flex-row md:justify-between lg:pb-8">
             <p>Information non officielle, seul Légifrance fait foi</p>
             <p className="flex flex-wrap gap-x-5 gap-y-2"><Link to="/sources" className="hover:text-foreground">Sources et veille</Link><Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link><Link to="/contact" className="hover:text-foreground">Contact</Link></p>
           </footer>

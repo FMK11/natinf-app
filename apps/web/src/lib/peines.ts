@@ -12,7 +12,7 @@ const MOTS_PRISON = /emprisonnement|réclusion|détention criminelle/gi, MOTS_AM
 const VARIABLE = /port[ée]e?s? (?:à|au)|doubl|quintupl|récidive|aggrav|montant|multipli|proportion|par jour|pour cent|%|mêmes peines|autant de fois|unité|par (?:kilo|tonne|animal|mètre)/i;
 const PHRASES = /(?<=[.;]) (?=[A-ZÀÉ0-9])/;
 /** Régime commun des peines (interdictions, étrangers, récidive) : aucune infraction précise. */
-const REGLES_GENERALES = /^C\.PENAL:13[1-3]-/;
+export const REGLES_GENERALES = /^C\.PENAL:13[1-3]-/;
 const HORS_CHAMP = /RECIDIVE|PERSONNE MORALE|TENTATIVE|COMPLICITE|BANDE ORGANISEE/;
 
 /**

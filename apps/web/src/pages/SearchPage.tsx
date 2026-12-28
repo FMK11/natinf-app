@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Search, Sparkles, X } from "lucide-react";
-import { Etat, Fiches, Liens } from "@/components/commun";
+import { Etat, Fiches, flechesResultats, Liens } from "@/components/commun";
 import { RechercheParFaits } from "@/components/faits";
 import { Segments } from "@/components/formulaire";
 import { Button } from "@/components/ui/button";
@@ -43,7 +43,7 @@ export function SearchPage() {
   const accueil = !hits && !abroge && !parFaits;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" onKeyDown={flechesResultats}>
       <section className="space-y-5 sm:space-y-6">
         <h1 className={accueil ? "max-w-[18ch] text-4xl sm:text-5xl sm:leading-[1.08]" : "sr-only"}>Trouver une infraction et son texte</h1>
         <Segments label="Type de recherche" value={parFaits ? "faits" : "mots"} onChange={(v) => set("mode", v === "faits" ? "faits" : undefined)} options={[["mots", "Mots ou numéro"], ["faits", "Décrire les faits (IA)"]]} className="max-w-md" />

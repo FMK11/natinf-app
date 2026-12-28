@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BellRing, CalendarClock, FolderOpen, GitCompareArrows, HardDrive, List, NotebookPen, Timer } from "lucide-react";
 import { Enregistre, pl, Prudence, Vide } from "@/components/carnet";
-import { Cartouche, Etat, Liens, Retour } from "@/components/commun";
+import { Cartouche, Etat, Liens, Repli, Retour } from "@/components/commun";
 import { ZoneTexte } from "@/components/dictee";
 import { Button } from "@/components/ui/button";
 import { marquerLues, useAlertes } from "@/lib/alertes";
@@ -79,18 +79,18 @@ export function NotesPage() {
 /** Note personnelle dans une fiche. Vidée, elle est effacée. */
 export function MaNote({ n }: { n: number }) {
   const [v, setV] = useState<string>();
+  const [ecrite, setEcrite] = useState(false);
   const [etat, setEtat] = useState<"" | "ok" | "ko">("");
-  useEffect(() => { let on = true; void lire("note", String(n)).then((x) => on && setV(x?.texte ?? ""), () => on && setV("")); return () => { on = false; }; }, [n]);
+  useEffect(() => { let on = true; void lire("note", String(n)).then((x) => { if (on) { setV(x?.texte ?? ""); setEcrite(!!x?.texte); } }, () => on && setV("")); return () => { on = false; }; }, [n]);
   const changer = async (texte: string) => {
     setV(texte); setEtat("");
     try { if (texte.trim()) await enregistrer("note", { id: String(n), texte, maj: Date.now() }); else await effacer("note", String(n)); setEtat("ok"); } catch { setEtat("ko"); }
   };
   if (v === undefined) return null;
   return (
-    <section className="no-print panneau space-y-3 p-5 sm:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><h2>Ma note</h2><Enregistre etat={etat} /></div>
-      <ZoneTexte label="Visible seulement sur cet appareil" value={v} onChange={changer} rows={3} max={4000} />
-    </section>
+    <Repli titre="Ma note" ouvert={ecrite} note={<Enregistre etat={etat} />} className="no-print">
+      <div className="p-5 sm:p-6"><ZoneTexte label="Visible seulement sur cet appareil" value={v} onChange={changer} rows={3} max={4000} /></div>
+    </Repli>
   );
 }
 

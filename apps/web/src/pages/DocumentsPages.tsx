@@ -76,7 +76,7 @@ export function CodePage() {
       {!enLigne ? <SansReseau /> : PDF_INTEGRE ? <iframe src={c.url} title={c.nom} className={cadre} referrerPolicy="no-referrer" />
         : <div className="panneau space-y-4 p-6"><FileText className="size-8 text-accent" strokeWidth={1.75} /><p className="max-w-prose">Ce téléphone affiche les PDF dans son propre lecteur. Il s'ouvre par-dessus l'app : fermez-le pour revenir ici.</p><Button asChild><a href={c.url} target="_blank" rel="noreferrer">Lire le PDF</a></Button></div>}
       {enLigne && (
-        <div className="verre sticky bottom-24 z-[1] flex flex-wrap items-center justify-between gap-3 rounded-3xl py-2 pl-5 pr-2 md:bottom-4">
+        <div className="verre sticky bottom-24 z-[1] flex flex-wrap items-center justify-between gap-3 rounded-3xl py-2 pl-5 pr-2 lg:bottom-4">
           <p className="text-sm text-muted-foreground">Le garder sur l'appareil ? Il s'ouvre dans un onglet, avec le bouton d'enregistrement du navigateur.</p>
           <Button size="sm" className="max-sm:w-full" asChild><a href={c.url} target="_blank" rel="noreferrer" download onClick={prendre}><Download className="size-4" />Télécharger</a></Button>
         </div>

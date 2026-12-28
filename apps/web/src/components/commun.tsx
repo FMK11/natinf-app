@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Link, useNavigationType } from "react-router-dom";
 import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink, TriangleAlert, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { dateFr, libelleNature, sigle, teinte, type ArticleTexte, type Infraction } from "@/lib/data";
@@ -30,14 +30,38 @@ export function Liens({ items, colonnes }: { items: { to: string; titre: string;
   );
 }
 
+/** Flèches haut et bas d'un résultat à l'autre. Depuis le premier, haut rend le focus au champ de recherche. */
+export function flechesResultats(e: KeyboardEvent<HTMLElement>) {
+  if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const champ = e.currentTarget.querySelector<HTMLElement>("input[type=search]"), cible = e.target as HTMLElement;
+  const l = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-resultat]")], i = l.indexOf(cible);
+  if (!l.length || (i < 0 && cible !== champ)) return;
+  const suivant = e.key === "ArrowDown" ? l[i + 1] : i > 0 ? l[i - 1] : i === 0 ? champ : null;
+  if (!suivant) return;
+  e.preventDefault();
+  suivant.focus({ preventScroll: true });
+  // La barre du haut et celle du bas couvrent les bords de l'écran
+  suivant.scrollIntoView({ block: suivant === champ ? "center" : "nearest" });
+}
+
+/** Dernière fiche ouverte depuis une liste : au retour, on la retrouve à l'écran et au clavier. */
+let ouverte = 0;
+
 export function Fiches({ items, pas = 40 }: { items: Infraction[]; pas?: number }) {
-  const [n, setN] = useState(pas);
+  const [n, setN] = useState(pas), liste = useRef<HTMLUListElement>(null), retour = useNavigationType() === "POP";
+  useEffect(() => {
+    const e = retour && ouverte ? liste.current?.querySelector<HTMLElement>(`a[href$="/infraction/${ouverte}"]`) : null;
+    ouverte = 0;
+    e?.focus({ preventScroll: true });
+    e?.scrollIntoView({ block: "center" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <>
-      <ul className="panneau divide-y divide-border overflow-hidden">
+      <ul ref={liste} className="panneau divide-y divide-border overflow-hidden">
         {items.slice(0, n).map((h) => (
           <li key={h.natinf}>
-            <Link to={`/infraction/${h.natinf}`} className="flex flex-col gap-2 px-4 py-4 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:flex-row sm:gap-5">
+            <Link to={`/infraction/${h.natinf}`} data-resultat onClick={() => { ouverte = h.natinf; }} className="flex scroll-mb-28 scroll-mt-28 flex-col gap-2 px-4 py-4 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:flex-row sm:gap-5">
               <span className="flex shrink-0 items-center gap-3 whitespace-nowrap sm:w-72 sm:self-start"><Cartouche n={h.natinf} nature={h.nature} classe={h.classe} /><NatureLabel nature={h.nature} classe={h.classe} /></span>
               <span className="libelle line-clamp-3 min-w-0 flex-1 sm:pt-1">{h.qualification}</span>
             </Link>
@@ -45,7 +69,7 @@ export function Fiches({ items, pas = 40 }: { items: Infraction[]; pas?: number 
         ))}
       </ul>
       {items.length > n && (
-        <Button variant="outline" className="w-full" onClick={() => setN(n + 100)}>
+        <Button variant="outline" data-resultat className="w-full scroll-mb-28 scroll-mt-28" onClick={() => setN(n + 100)}>
           Afficher la suite ({(items.length - n).toLocaleString("fr-FR")})
         </Button>
       )}
@@ -91,14 +115,40 @@ function TexteDeLoi({ texte }: { texte: string }) {
   return texte.split(/(\b[LRD]\. ?\d+(?:-\d+)+|(?<=\barticles? )\d+(?:-\d+)+)/).map((t, i) => (i % 2 ? <Link key={i} to={`/?q=${t.replace(/[. ]/g, "")}`} className="lien" title="Voir les infractions liées à cet article">{t}</Link> : t));
 }
 
-export function Article({ a }: { a: ArticleTexte & { ancien?: boolean } }) {
+/** Bloc secondaire replié : le titre dit ce qu'il contient, `note` ce qu'on y trouvera. */
+export function Repli({ titre, note, ouvert, className, children }: { titre: string; note?: ReactNode; ouvert?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <details open={ouvert} className={cn("panneau group/repli overflow-hidden", className)}>
+      <summary className="flex min-h-14 list-none items-center gap-4 px-5 py-3 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:px-6 [&::-webkit-details-marker]:hidden">
+        <h2 className="min-w-0 flex-1">{titre}</h2>
+        {note && <span className="shrink-0 text-sm text-muted-foreground">{note}</span>}
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open/repli:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <div className="border-t border-border">{children}</div>
+    </details>
+  );
+}
+
+const idArticle = (cle: string) => `article-${cle}`;
+/** Déplie l'article dans la page et y place le focus, sans défilement animé : il peut être loin. */
+export function ouvrirArticle(cle: string) {
+  const e = document.getElementById(idArticle(cle));
+  if (!e) return;
+  if (e instanceof HTMLDetailsElement) e.open = true;
+  e.scrollIntoView({ block: "start" });
+  e.querySelector<HTMLElement>("summary, a")?.focus({ preventScroll: true });
+}
+
+/** `ancre` : cible d'`ouvrirArticle`, à poser sur une seule des listes d'articles de la page. */
+export function Article({ a, ancre }: { a: ArticleTexte & { ancien?: boolean }; ancre?: boolean }) {
+  const id = ancre ? idArticle(a.key) : undefined;
   const lien = <a href={a.url} target="_blank" rel="noreferrer" className="lien inline-flex items-center gap-1.5">Voir sur Légifrance<ExternalLink className="size-3.5" /></a>;
   const titre = <><strong className="font-semibold">Article {a.numero}</strong>{a.ancien && a.texte && <span className="etiquette mx-2" data-teinte="c5">Rédaction d'époque</span>} <span className="text-muted-foreground">{a.codeName}</span></>;
-  if (!a.texte?.texte) return <div className="space-y-1 px-4 py-3 text-sm"><p>{titre}</p>{lien}</div>;
+  if (!a.texte?.texte) return <div id={id} className="scroll-mt-28 space-y-1 px-4 py-3 text-sm"><p>{titre}</p>{lien}</div>;
   return (
-    <details className="group text-sm">
+    <details id={id} className="group scroll-mt-28 text-sm">
       <summary className="flex min-h-14 list-none items-center justify-between gap-4 px-4 py-3 hover:bg-muted/60 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden"><span>{titre}</span><ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" /></summary>
-      <div className="space-y-3 px-4 pb-5 motion-safe:animate-entree">
+      <div className="space-y-3 px-4 pb-5 pt-2 motion-safe:animate-entree">
         <p className="text-muted-foreground">{a.ancien ? `Version en vigueur du ${dateFr(a.texte.debut)} au ${dateFr(a.texte.fin!)}` : `Version en vigueur depuis le ${dateFr(a.texte.debut)}`}{!a.ancien && (a.texte.next ?? a.texte.fin) && `, changement prévu le ${dateFr((a.texte.next ?? a.texte.fin)!)}`}</p>
         <p className="max-w-prose whitespace-pre-line text-[0.9375rem] leading-relaxed"><TexteDeLoi texte={a.texte.texte} /></p>
         {lien}

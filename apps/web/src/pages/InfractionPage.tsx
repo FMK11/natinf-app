@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, Copy, Download, ExternalLink, FolderPlus, GitCompareArrows, ListPlus, Star } from "lucide-react";
-import { ARevoir, Article, Cartouche, Etat } from "@/components/commun";
+import { ArrowDown, ArrowLeft, Check, Copy, Download, ExternalLink, FolderPlus, GitCompareArrows, ListPlus, Star } from "lucide-react";
+import { ARevoir, Article, Cartouche, Etat, ouvrirArticle, Repli } from "@/components/commun";
 import { ChefDePrevention, useCirconstances } from "@/components/prevention";
-import { Champ } from "@/components/formulaire";
 import { MaNote } from "@/pages/CarnetPages";
 import { Button } from "@/components/ui/button";
 import { compterConsultation } from "@/lib/compte";
@@ -15,6 +14,8 @@ import { useAsync, useBase } from "@/lib/hooks";
 import { getUserLists, toggleInList } from "@/lib/lists";
 import { mesures, regles, type Statut } from "@/lib/mesures";
 import { copierListe, getRedaction, type Redaction } from "@/lib/natinfo";
+import { REGLES_GENERALES } from "@/lib/peines";
+import { parseRefs } from "@/lib/articles";
 import { peineDans, type PeineAu } from "@/lib/resume";
 import { texteDuChef } from "@/lib/prevention";
 import { voisins, type Voisin } from "@/lib/proches";
@@ -60,12 +61,12 @@ function DateDesFaits({ d, jour, set }: { d: Infraction; jour: string; set: (j: 
   const anciens = [...new Map((data?.jour === jour ? data.t : []).filter((a) => a.ancien).map((a) => [a.key, a])).values()], connus = anciens.filter((a) => a.texte), absents = anciens.filter((a) => !a.texte);
   return (
     <div className="no-print space-y-3 border-t border-border pt-5">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-48"><Champ label="Date des faits"><input className="champ" type="date" max={jourLocal()} value={jour} onChange={(e) => set(e.target.value)} /></Champ></div>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex min-w-0 items-center gap-4 text-sm font-medium"><span className="shrink-0">Date des faits</span><input className="champ w-44 min-w-0" type="date" max={jourLocal()} value={jour} onChange={(e) => set(e.target.value)} /></label>
         {jour && <Button variant="ghost" size="sm" onClick={() => set("")}>Revenir à aujourd'hui</Button>}
       </div>
       <div role="status" className="max-w-[70ch] space-y-1 text-sm leading-relaxed text-muted-foreground">
-        {!jour ? <p>Indiquez-la pour lire la peine et les articles tels qu'ils étaient ce jour-là</p> : error ? <p className="text-erreur">{error}</p> : data?.jour === jour && <>
+        {!jour ? <p>Pour lire la peine et les articles de ce jour-là</p> : error ? <p className="text-erreur">{error}</p> : data?.jour === jour && <>
           <p className="font-medium text-foreground">{anciens.length ? `${anciens.length} article${anciens.length > 1 ? "s ont" : " a"} changé depuis le ${dateFr(jour)}` : `Mêmes articles le ${dateFr(jour)} qu'aujourd'hui`}</p>
           {connus.length > 0 && <p>Rédaction d'époque affichée plus bas : {connus.map((a) => a.numero).join(", ")}</p>}
           {absents.length > 0 && <p>À lire sur Légifrance, hors de la base ou plus ancien que 10 ans : {absents.map((a, i) => <span key={a.key}>{i > 0 && ", "}<a className="lien" href={a.url} target="_blank" rel="noreferrer">{a.numero}</a></span>)}</p>}
@@ -113,6 +114,7 @@ function Fiche({ d, base, alertes }: { d: Infraction; base: Base; alertes: React
         </div>
         <h1 className="max-w-[60ch] font-sans text-lg leading-normal sm:text-xl">{d.qualification}</h1>
         <Sanction d={d} releve={peine} />
+        <VersArticles d={d} releve={peine} />
         <DateDesFaits d={d} jour={jour} set={(date) => setC({ date })} />
         {alertes}
       </header>
@@ -139,21 +141,20 @@ function Fiche({ d, base, alertes }: { d: Infraction; base: Base; alertes: React
       </aside>
       <div className="min-w-0 space-y-10">
         <ChefDePrevention d={d} r={r} c={c} set={setC} copier={copier} etat={copie} />
-        <MaNote key={d.natinf} n={d.natinf} />
-        <Mesures d={d} base={base} peine={peine} r={r} />
-        <Voisins d={d} base={base} />
-        {r && r.complementaires.length > 0 && (
-          <details className="panneau group overflow-hidden">
-            <summary className="flex min-h-14 items-center px-5 py-3 sm:px-6"><h2 className="inline">Peines complémentaires</h2></summary>
-            <ul className="divide-y divide-border border-t border-border text-sm leading-relaxed">{r.complementaires.map((p) => <li key={p} className="px-5 py-3 sm:px-6">{p}</li>)}</ul>
-          </details>
-        )}
+        <Textes titre="Réprimée par" brut={d.repression} jour={jour} ancre />
         <Textes titre="Définie par" brut={d.definition} jour={jour} />
-        <Textes titre="Réprimée par" brut={d.repression} jour={jour} />
-        <section className="space-y-2 text-sm">
-          <h2>Jurisprudence</h2>
+        <Mesures d={d} base={base} peine={peine} r={r} />
+        <Voisins d={d} base={base}>
+          {r && r.complementaires.length > 0 && (
+            <Repli titre="Peines complémentaires" note={r.complementaires.length}>
+              <ul className="divide-y divide-border text-sm leading-relaxed">{r.complementaires.map((p) => <li key={p} className="px-5 py-3 sm:px-6">{p}</li>)}</ul>
+            </Repli>
+          )}
+          <MaNote key={d.natinf} n={d.natinf} />
+        </Voisins>
+        <SourceOfficielle d={d} base={base} jour={jour} cle={peine?.peine.cle}>
           <a className="lien inline-flex items-center gap-1.5" target="_blank" rel="noreferrer" href={`https://www.courdecassation.fr/recherche-judilibre?search_api_fulltext=${encodeURIComponent(d.qualification.split(/[:,-]/)[0].trim().toLowerCase())}`}>Chercher les arrêts sur Judilibre<ExternalLink className="size-3.5" /></a>
-        </section>
+        </SourceOfficielle>
         <p className="no-print text-sm text-muted-foreground lg:hidden">Une erreur sur cette fiche ? <Link className="lien" to={`/compte?natinf=${d.natinf}`}>La signaler</Link></p>
       </div>
     </article>
@@ -170,13 +171,48 @@ function Sanction({ d, releve }: { d: Infraction; releve: ReturnType<typeof useP
   );
   if (d.nature !== "delit" && d.nature !== "crime") return null;
   if (releve === undefined) return <div className={`${bloc} h-32`} />;
-  if (!releve) return <div className={bloc}><p className={note}>Peine à lire dans les articles de répression, plus bas : elle dépend des circonstances ou de plusieurs textes.</p></div>;
+  if (!releve) return <div className={bloc}><p className={note}>Peine à lire dans l'article : elle dépend des circonstances ou de plusieurs textes.</p></div>;
   const { peine: p, source } = releve;
   return (
     <div className={bloc}>
       <p className="flex flex-wrap gap-x-8 gap-y-2">{p.duree && <Chiffre valeur={p.duree} nom={p.prison!.replace(/^.*?(d'emp|de r|de d)/, "$1").replace(/ à perpétuité/, "")} />}{p.amende && <Chiffre valeur={p.amende} nom="d'amende" />}</p>
-      <p className={note}>Relevée dans l'article {source?.numero}, {source?.codeName.toLowerCase()} : « {p.phrase.length > 260 ? `… ${p.phrase.slice(p.phrase.search(/\S+ puni|\S+ passible/i))}` : p.phrase} »</p>
+      <p className={note}>Relevée dans <button type="button" className="lien -my-2 inline py-2" onClick={() => ouvrirArticle(p.cle)}>l'article {source?.numero}</button>, {source?.codeName.toLowerCase()} : « {p.phrase.length > 260 ? `… ${p.phrase.slice(p.phrase.search(/\S+ puni|\S+ passible/i))}` : p.phrase} »</p>
     </div>
+  );
+}
+
+/** Articles qui portent la peine, sans les règles communes à toutes les infractions. */
+const articlesDePeine = (d: Infraction) => { const l = parseRefs(d.repression), propres = l.filter((a) => !REGLES_GENERALES.test(a.key)); return propres.length ? propres : l; };
+
+/** Vers le texte de la peine : les trois premiers articles de répression. Une peine relevée porte déjà son lien dans sa phrase. */
+function VersArticles({ d, releve }: { d: Infraction; releve: ReturnType<typeof usePeine> }) {
+  const l = articlesDePeine(d);
+  if (!l.length || releve || (releve === undefined && d.nature !== "contravention" && d.nature !== "autre")) return null;
+  return (
+    <div className="no-print flex flex-wrap items-center gap-2">
+      {l.slice(0, 3).map((a) => <Button key={a.key} variant="outline" size="sm" className="h-11" onClick={() => ouvrirArticle(a.key)}>Lire l'article {a.numero}<ArrowDown className="size-4" /></Button>)}
+      {l.length > 3 && <span className="text-sm text-muted-foreground">et {l.length - 3} autre{l.length > 4 && "s"} dans « Réprimée par »</span>}
+    </div>
+  );
+}
+
+/** Fin de fiche : d'où vient ce qu'on vient de lire, et de quand. */
+function SourceOfficielle({ d, base, jour, cle, children }: { d: Infraction; base: Base; jour: string; cle?: string; children: ReactNode }) {
+  const { data } = useAsync(() => (jour ? getTextesAu(d.repression, jour) : getTextes(d.repression)), [d.natinf, jour]);
+  const vise = cle ?? articlesDePeine(d)[0]?.key, a = data?.find((x) => x.key === vise);
+  const ligne = "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3";
+  return (
+    <section className="space-y-3 border-t border-border pt-6 text-sm">
+      <h2>Source officielle</h2>
+      <dl className="divide-y divide-border">
+        <div className={ligne}><dt>Code et libellé : liste NATINF, ministère de la Justice</dt><dd className="text-muted-foreground">publiée le {dateFr(base.publieLe)}</dd></div>
+        {base.veille.textesAu && <div className={ligne}><dt>Textes de loi : base LEGI de Légifrance</dt><dd className="text-muted-foreground">à jour au {dateFr(base.veille.textesAu)}</dd></div>}
+      </dl>
+      <p className="flex flex-wrap gap-x-6 gap-y-1 [&>a]:min-h-11">
+        {a && <a className="lien inline-flex items-center gap-1.5" href={a.url} target="_blank" rel="noreferrer">Article {a.numero} sur Légifrance<ExternalLink className="size-3.5" /></a>}
+        {children}
+      </p>
+    </section>
   );
 }
 
@@ -206,15 +242,14 @@ function Mesures({ d, base, peine, r }: { d: Infraction; base: Base; peine: Retu
         </ul>
       </div>
       {refus.length > 0 && (
-        <div className="panneau overflow-hidden" data-teinte="crime">
-          <h3 className="border-b border-border bg-(--teinte-fond) px-5 py-3 font-semibold text-(--teinte) sm:px-6">Si la personne refuse</h3>
+        <Repli titre="Si la personne refuse" note={`${refus.length} délit${refus.length > 1 ? "s" : ""}`}>
           <ul className="divide-y divide-border">
             {refus.map(([n, nom, detail]) => { const f = base.get(n)!; return (
               <li key={n}><Link to={`/infraction/${n}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:px-6"><Cartouche n={n} nature={f.nature} classe={f.classe} /><span><span className="block font-semibold">{nom}</span><span className="text-sm text-muted-foreground">{detail}</span></span></Link></li>
             ); })}
           </ul>
           <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground sm:px-6">Un an d'emprisonnement et 15 000 € d'amende (art. 55-1 CPP). Prévenir la personne avant de constater le refus.</p>
-        </div>
+        </Repli>
       )}
       {r && (r.controles.length > 0 || r.observations || r.mesures) && (
         <div className="panneau overflow-hidden">
@@ -227,41 +262,50 @@ function Mesures({ d, base, peine, r }: { d: Infraction; base: Base; peine: Retu
   );
 }
 
+function LignesVoisins({ n, items, differences }: { n: number; items: Voisin[]; differences?: boolean }) {
+  return (
+    <ul className="divide-y divide-border">
+      {items.map(({ r, differe }) => (
+        <li key={r[0]} className="flex items-center"><Link to={`/infraction/${r[0]}`} className="flex min-w-0 flex-1 flex-col gap-2 px-4 py-4 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:flex-row sm:gap-5 sm:px-6">
+          <span className="shrink-0"><Cartouche n={r[0]} nature={r[1]} classe={r[2]} /></span>
+          <span className="min-w-0 flex-1 space-y-2 sm:pt-1"><span className="libelle block">{r[3]}</span>
+            {differences && differe.length > 0 && <span className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">En plus : {differe.slice(0, 4).map((m) => <span key={m} className="etiquette" data-teinte="c5">{m.toLowerCase()}</span>)}</span>}</span>
+        </Link><Link to={`/comparer/${n}/${r[0]}`} aria-label={`Comparer avec ${r[0]}`} title="Comparer" className="mr-3 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><GitCompareArrows className="size-4" /></Link></li>
+      ))}
+    </ul>
+  );
+}
 function ListeVoisins({ n, titre, note, items, differences }: { n: number; titre: string; note: string; items: Voisin[]; differences?: boolean }) {
   if (!items.length) return null;
   return (
     <section className="space-y-3">
       <h2>{titre}</h2>
       <p className="text-sm text-muted-foreground">{note}</p>
-      <ul className="panneau divide-y divide-border overflow-hidden">
-        {items.map(({ r, differe }) => (
-          <li key={r[0]} className="flex items-center"><Link to={`/infraction/${r[0]}`} className="flex min-w-0 flex-1 flex-col gap-2 px-4 py-4 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:flex-row sm:gap-5 sm:px-6">
-            <span className="shrink-0"><Cartouche n={r[0]} nature={r[1]} classe={r[2]} /></span>
-            <span className="min-w-0 flex-1 space-y-2 sm:pt-1"><span className="libelle block">{r[3]}</span>
-              {differences && differe.length > 0 && <span className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">En plus : {differe.slice(0, 4).map((m) => <span key={m} className="etiquette" data-teinte="c5">{m.toLowerCase()}</span>)}</span>}</span>
-          </Link><Link to={`/comparer/${n}/${r[0]}`} aria-label={`Comparer avec ${r[0]}`} title="Comparer" className="mr-3 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><GitCompareArrows className="size-4" /></Link></li>
-        ))}
-      </ul>
+      <div className="panneau overflow-hidden"><LignesVoisins n={n} items={items} differences={differences} /></div>
     </section>
   );
 }
-function Voisins({ d, base }: { d: Infraction; base: Base }) {
+/** `children` : autres blocs repliés, groupés avec les infractions proches. */
+function Voisins({ d, base, children }: { d: Infraction; base: Base; children: ReactNode }) {
   const [v, setV] = useState<ReturnType<typeof voisins>>();
   // Première comparaison de toute la liste : environ 0,3 s, donc après l'affichage de la fiche.
   useEffect(() => { const t = setTimeout(() => setV(voisins(base.rows, d.natinf)), 60); return () => clearTimeout(t); }, [base, d]);
-  return v ? <>
-    <ListeVoisins n={d.natinf} titre="À ne pas confondre" note="Libellés presque identiques : vérifiez la circonstance qui change." items={v.confondre} differences />
-    <ListeVoisins n={d.natinf} titre="Infractions proches" note="Mêmes articles ou même sujet." items={v.proches} />
-  </> : null;
+  return <>
+    {v && <ListeVoisins n={d.natinf} titre="À ne pas confondre" note="Libellés presque identiques : vérifiez la circonstance qui change." items={v.confondre} differences />}
+    <div className="space-y-3">
+      {v && v.proches.length > 0 && <Repli titre="Infractions proches" note={v.proches.length}><LignesVoisins n={d.natinf} items={v.proches} /></Repli>}
+      {children}
+    </div>
+  </>;
 }
 
-function Textes({ titre, brut, jour }: { titre: string; brut: string; jour: string }) {
+function Textes({ titre, brut, jour, ancre }: { titre: string; brut: string; jour: string; ancre?: boolean }) {
   const { data } = useAsync(() => (jour ? getTextesAu(brut, jour) : getTextes(brut)), [brut, jour]);
   return (
     <section className="space-y-3">
       <h2>{titre}</h2>
       <p className="text-sm leading-relaxed text-muted-foreground">{brut || "Non précisé dans la liste officielle"}</p>
-      {data && data.length > 0 && <div className="panneau divide-y divide-border overflow-hidden">{data.map((a) => <Article key={a.key} a={a} />)}</div>}
+      {data && data.length > 0 && <div className="panneau divide-y divide-border overflow-hidden">{data.map((a) => <Article key={a.key} a={a} ancre={ancre} />)}</div>}
     </section>
   );
 }
