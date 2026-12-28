@@ -20,6 +20,7 @@ export const CODES: Record<string, string> = {
   "C.FORESTIER": "Code forestier (nouveau)",
   "C.PROPR.INT": "Code de la propriété intellectuelle",
   "C.URBANISME": "Code de l'urbanisme",
+  "C.J.P.M": "Code de la justice pénale des mineurs",
   "C.J.M": "Code de justice militaire (nouveau)",
   "C.PATRIMOINE": "Code du patrimoine",
   "C.ELECTORAL": "Code électoral",

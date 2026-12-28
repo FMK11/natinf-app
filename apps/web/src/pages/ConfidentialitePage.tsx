@@ -69,6 +69,7 @@ export function ConfidentialitePage() {
               ["Données", "Adresse e-mail, mot de passe (jamais conservé en clair), pseudo, métier, suggestions et réponses reçues, date de votre dernier passage. Nom et prénom si vous le souhaitez."],
               ["But", "Vous connecter, recevoir vos suggestions et vous montrer leur suite."],
               ["Base légale", "Le service que vous demandez en créant le compte (art. 6.1.b)."],
+              ["Déblocage d'une journée", "Si vous demandez à rouvrir une journée close, l'administrateur reçoit votre pseudo, votre métier, le jour et votre motif. Vos notes ne sont jamais envoyées. La demande est effacée au bout de 90 jours."],
               ["Obligatoire", "Adresse, mot de passe, pseudo et métier. Sans eux, le compte ne peut pas être créé."],
               ["Durée", "Jusqu'à la suppression du compte, ou deux ans après votre dernier passage. Tout est alors effacé automatiquement."],
             ]} />
@@ -88,6 +89,7 @@ export function ConfidentialitePage() {
           <li><strong className="font-semibold">Recherches :</strong> elles se font sur l'appareil et ne sont pas envoyées.</li>
           <li><strong className="font-semibold">Recherche par IA :</strong> le modèle tourne sur l'appareil. Les faits décrits ne sont ni envoyés ni enregistrés, et s'effacent à la fermeture de l'app.</li>
           <li><strong className="font-semibold">Dictée :</strong> le micro ne s'ouvre que si vous touchez Dicter. Le son est transcrit par l'appareil, gardé en mémoire le temps de la transcription, puis oublié. Il n'est ni envoyé ni enregistré.</li>
+          <li><strong className="font-semibold">Gardes à vue :</strong> la fiche ne demande jamais l'identité de la personne. Elle reste sur l'appareil, comme son décompte et ses rappels. Les alarmes d'agenda ne contiennent que l'heure et un numéro de personne ; si votre agenda est synchronisé, elles le suivent.</li>
           <li><strong className="font-semibold">Dossiers, notes d'astreinte et notes par fiche :</strong> enregistrés sur l'appareil seulement, sans chiffrement par l'app. Toute personne qui utilise votre session peut les lire. Ils restent jusqu'à ce que vous les supprimiez.</li>
           <li><strong className="font-semibold">Exports PDF :</strong> écrits dans le dossier que vous choisissez. L'app ne lit et ne supprime que les fichiers qu'elle y a créés. Elle y tient aussi une copie, non chiffrée, de vos listes, dossiers et notes, pour les retrouver après une désinstallation. Si ce dossier est synchronisé avec un service en ligne, ce service les reçoit.</li>
           <li><strong className="font-semibold">Chef de prévention :</strong> le lieu, la date et les faits saisis s'effacent aussi à la fermeture.</li>

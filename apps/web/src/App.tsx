@@ -3,11 +3,13 @@ import { HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } fr
 import { BookOpen, BookText, Calculator, CircleUserRound, Download, Inbox, LayoutGrid, Moon, Search, Sun, WifiOff } from "lucide-react";
 import { BandeauMaj } from "@/components/maj";
 import { Dialogue } from "@/components/dialogue";
+import { DecompteEntete } from "@/components/gav";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { useAlertes, verifierListes } from "@/lib/alertes";
 import { COMPTES_ACTIFS } from "@/lib/compte";
 import { useEnLigne } from "@/lib/hooks";
+import { useGavs, veillerGav } from "@/lib/gavs";
 import { installer, useInstallable } from "@/lib/installation";
 import { useListesCommunes, useMementos } from "@/lib/mementos";
 import { SessionProvider, useSession } from "@/lib/session";
@@ -23,7 +25,9 @@ import { PlusPage } from "@/pages/PlusPage";
 import { ContactPage } from "@/pages/ContactPage";
 import { ConfidentialitePage } from "@/pages/ConfidentialitePage";
 import { SourcesPage } from "@/pages/SourcesPage";
-import { AstreintesPage, CarnetPage, DossiersPage, NotesPage } from "@/pages/CarnetPages";
+import { CarnetPage, NotesPage } from "@/pages/CarnetPages";
+import { AstreintesPage, DossiersPage } from "@/pages/JourneesPages";
+import { DroitsPage, GavPage } from "@/pages/GavPages";
 import { ComparerPage } from "@/pages/ComparerPage";
 import { StockagePage } from "@/pages/StockagePage";
 import { CodePage, CodesPage, DefinitionPage, DictionnairePage } from "@/pages/DocumentsPages";
@@ -40,7 +44,7 @@ const ONGLETS = [
   { to: "/plus", label: "Plus", icon: LayoutGrid },
 ];
 
-const DANS_CARNET = /^\/(carnet|listes|dossiers|astreintes|notes|comparer|stockage)/;
+const DANS_CARNET = /^\/(carnet|listes|dossiers|astreintes|gav|droits|notes|comparer|stockage)/;
 function Navigation() {
   const { pathname } = useLocation(), alertes = useAlertes().length;
   return (
@@ -65,6 +69,7 @@ function Veilleur() {
   const { data: s, loading } = useSession(), { items, charge } = useMementos(), { items: communes, charge: communesPretes } = useListesCommunes(), navigate = useNavigate();
   const admin = Boolean(s?.admin), pret = !loading && (!admin || (charge && communesPretes));
   useEffect(() => { if (pret) { const t = setTimeout(() => void verifierListes(admin ? items : [], admin ? communes : []).catch(() => undefined), 1500); return () => clearTimeout(t); } }, [pret, admin, items, communes]);
+  useEffect(() => veillerGav((id) => navigate(`/gav/${id}`)), [navigate]);
   useEffect(() => { const t = setTimeout(() => void veillerSauvegarde().catch(() => undefined), 8000); return () => clearTimeout(t); }, []);
   useEffect(() => { const t = setTimeout(() => void proposerMenage(() => navigate("/stockage")).catch(() => undefined), 20_000); return () => clearTimeout(t); }, [navigate]);
   return null;
@@ -81,11 +86,11 @@ function BoutonInstaller() {
 
 /** Toujours visible : inviter à se connecter, ou montrer qui est connecté. */
 function BoutonCompte() {
-  const { data: s, loading } = useSession();
+  const { data: s, loading } = useSession(), gav = useGavs().length > 0;
   if (!COMPTES_ACTIFS || (loading && s === undefined)) return null;
   if (!s) return (
     <>
-      <Button size="sm" variant="ghost" className="hidden xl:inline-flex" asChild><Link to="/compte?creer=1">Créer un compte</Link></Button>
+      {!gav && <Button size="sm" variant="ghost" className="hidden xl:inline-flex" asChild><Link to="/compte?creer=1">Créer un compte</Link></Button>}
       <Button size="sm" variant="outline" className="max-sm:size-10 max-sm:border-transparent max-sm:bg-transparent max-sm:px-0" asChild><Link to="/compte" aria-label="Connexion"><CircleUserRound className="size-5 sm:size-4" strokeWidth={1.75} /><span className="max-sm:hidden">Connexion</span></Link></Button>
     </>
   );
@@ -134,6 +139,7 @@ export default function App() {
               <Navigation />
             </div>
             <div className="flex items-center gap-1 sm:gap-2">
+              <DecompteEntete className="hidden xl:flex" />
               {!enLigne && <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><WifiOff className="size-4" /><span className="max-sm:sr-only">Hors ligne</span></span>}
               <Button variant="ghost" size="icon" className="size-10" onClick={basculer} aria-label={dark ? "Passer en thème clair" : "Passer en thème sombre"}>
                 {dark ? <Sun className="size-5" strokeWidth={1.75} /> : <Moon className="size-5" strokeWidth={1.75} />}
@@ -142,6 +148,7 @@ export default function App() {
               <BoutonInstaller />
             </div>
           </div>
+          <div className="mx-auto mt-2 flex max-w-[73rem] justify-center empty:hidden xl:hidden"><DecompteEntete className="flex shadow-sm" opaque /></div>
           <BandeauMaj />
         </header>
         <div className="mx-auto flex min-h-[calc(100dvh-4.75rem)] max-w-6xl flex-col px-4 sm:px-6">
@@ -170,6 +177,8 @@ const Contenu = () => (
       <Route path="/carnet" element={<CarnetPage />} />
       <Route path="/dossiers/:id?" element={<DossiersPage />} />
       <Route path="/astreintes/:id?" element={<AstreintesPage />} />
+      <Route path="/gav/:id?" element={<GavPage />} />
+      <Route path="/droits" element={<DroitsPage />} />
       <Route path="/notes" element={<NotesPage />} />
       <Route path="/comparer/:a?/:b?" element={<ComparerPage />} />
       <Route path="/stockage" element={<StockagePage />} />

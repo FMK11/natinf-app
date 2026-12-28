@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { jourLocal, lister } from "./carnet";
-import { getBase, getChangements, getRecents } from "./data";
+import { active } from "./gav";
+import { dateFr, getBase, getChangements, getRecents } from "./data";
 import { getUserLists } from "./lists";
 import { plusJours } from "./calculs";
 import { trier, type AlerteListe } from "./suivis";
@@ -22,7 +23,8 @@ export async function verifierListes(mementos: Memento[] = [], listes: Memento[]
   const suivis = new Map<number, { ou: string[]; admin: boolean }>();
   const suivre = (natinfs: number[], ou: string, admin = false) => { for (const n of natinfs) { const s = suivis.get(n) ?? { ou: [], admin: true }; suivis.set(n, { ou: [...s.ou, ou], admin: s.admin && admin }); } };
   for (const l of await getUserLists()) suivre(l.natinfs, l.name);
-  for (const d of await lister("dossier")) suivre(d.natinfs, `Dossier ${d.titre || "sans titre"}`);
+  for (const d of await lister("dossier")) suivre([...new Set(d.fiches.flatMap((f) => f.natinfs))], `Dossier du ${dateFr(d.date)}`);
+  for (const g of (await lister("gav")).filter(active)) suivre(g.natinfs, `Garde à vue, personne ${g.rang}`);
   for (const m of mementos) suivre(m.natinfs, `Mémento ${m.title}`, true);
   for (const m of listes) suivre(m.natinfs, `Liste commune ${m.title}`, true);
   const [base, changements, recents] = await Promise.all([getBase(), getChangements(), getRecents()]);

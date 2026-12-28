@@ -46,6 +46,7 @@ jobs:
             go=false
             case "$pannes" in *DILA*) curl -sfI -m 30 https://echanges.dila.gouv.fr/OPENDATA/LEGI/ >/dev/null && go=true ;; esac
             case "$pannes" in *data.gouv.fr*) curl -sf -m 30 -o /dev/null https://www.data.gouv.fr/api/1/site/ && go=true ;; esac
+            case "$pannes" in *justice.gouv.fr*) curl -sf -m 30 -A "Mozilla/5.0" -o /dev/null https://www.justice.gouv.fr/documentation/ressources/formulaires-notification-droits && go=true ;; esac
             echo "Pannes notées : ${pannes:-aucune}. Relance : $go"
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
@@ -90,6 +91,12 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
         run: node scripts/sync-sites.ts
+      # Droits de la garde à vue en plus de 30 langues : repris dès que le ministère les modifie.
+      - name: Formulaires de droits (ministère de la Justice)
+        id: droits
+        timeout-minutes: 10
+        continue-on-error: true
+        run: node scripts/sync-droits.ts
       - name: Index de la recherche par IA
         timeout-minutes: 25
         continue-on-error: true
@@ -98,10 +105,12 @@ jobs:
         env:
           NATINF: ${{ steps.natinf.outcome }}
           TEXTES: ${{ steps.textes.outcome }}
+          DROITS: ${{ steps.droits.outcome }}
         run: |
           pannes=""
           [ "$NATINF" = "success" ] || pannes="data.gouv.fr"
           [ "$TEXTES" = "success" ] || pannes="${pannes:+$pannes,}DILA"
+          [ "$DROITS" = "success" ] || pannes="${pannes:+$pannes,}justice.gouv.fr"
           [ -z "$pannes" ] || echo "::warning::Source en panne : $pannes. Notée, nouvel essai chaque heure."
           node scripts/veille.ts "--pannes=$pannes"
 

@@ -74,3 +74,14 @@ self.addEventListener("fetch", (e) => {
   else if (url.pathname.includes("/data/")) e.respondWith(networkFirst(request, DATA));
   else e.respondWith(caches.match(request, SANS_VARY).then((hit) => hit ?? auPassage(request)));
 });
+
+// Rappel de garde à vue : ouvre la fiche dans l'app déjà ouverte, sinon lance l'app.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const cible = new URL(e.notification.data?.chemin ?? "./", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (l) => {
+    if (!l[0]) return self.clients.openWindow(cible);
+    await l[0].focus();
+    return l[0].navigate(cible).catch(() => self.clients.openWindow(cible));
+  }));
+});

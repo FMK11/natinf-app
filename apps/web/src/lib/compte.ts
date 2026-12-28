@@ -28,6 +28,8 @@ const MESSAGES: [RegExp, string][] = [
   [/password should be/i, "Mot de passe trop court"],
   [/row-level security/i, "Modification refusée : compte administrateur requis"],
   [/profils_pseudo_key|duplicate key/i, "Ce pseudo est déjà pris"],
+  [/Trop de demandes/i, "Vous avez déjà plusieurs demandes en attente"],
+  [/deblocages/i, "Déblocage pas encore activé : l'administrateur doit coller deblocages.sql dans Supabase"],
   [/trop de messages/i, "Trop de messages reçus, réessayez dans une heure"],
   [/messages_email_check/i, "Adresse e-mail incorrecte"],
   [/messages_message_check/i, "Message trop court ou trop long"],
@@ -73,7 +75,8 @@ export async function supprimerCompte() {
 /** Droit d'accès et portabilité : tout ce que l'app enregistre sur l'utilisateur. */
 export async function mesDonnees(user: User) {
   const profil = check(await (await sb()).from("profils").select("*").eq("user_id", user.id).maybeSingle());
-  return { compte: { id: user.id, email: user.email, cree_le: user.created_at, derniere_connexion: user.last_sign_in_at }, profil, suggestions: await mesSuggestions(user.id) };
+  const c = await sb(), deblocages = (await c.from("deblocages").select("jour,motif,status,jusqua,created_at").eq("user_id", user.id)).data ?? [];
+  return { deblocages, compte: { id: user.id, email: user.email, cree_le: user.created_at, derniere_connexion: user.last_sign_in_at }, profil, suggestions: await mesSuggestions(user.id) };
 }
 export async function envoyerSuggestion(s: { natinf: number | null; type: string; message: string }) {
   check(await (await sb()).from("suggestions").insert(s));
@@ -86,6 +89,24 @@ export async function toutesSuggestions() {
 }
 export async function moderer(id: number, status: Statut, reponse: string | null) {
   const rows = check(await (await sb()).from("suggestions").update({ status, reponse }).eq("id", id).select("id"));
+  if (!rows?.length) throw new Error("Modification refusée : compte administrateur requis");
+}
+/** Demande de déblocage d'une journée close : seuls le jour, le motif et la décision passent par le serveur, jamais les notes. */
+export interface Deblocage { id: number; cle: string; genre: "dossier" | "astreinte"; jour: string; motif: string; status: Statut; jusqua: string | null; created_at: string; profils?: { pseudo: string; profession: string } | null }
+export async function demanderDeblocage(cle: string, genre: string, jour: string, motif: string) {
+  check(await (await sb()).rpc("demander_deblocage", { p_cle: cle, p_genre: genre, p_jour: jour, p_motif: motif }));
+}
+export async function monDeblocage(cle: string) {
+  return (check(await (await sb()).from("deblocages").select("*").eq("cle", cle).order("created_at", { ascending: false }).limit(1)) as Deblocage[])[0] ?? null;
+}
+/** Tant que deblocages.sql n'est pas collé, la rubrique de l'administrateur reste vide. */
+export async function deblocagesRecus(): Promise<Deblocage[] | null> {
+  const r = await (await sb()).from("deblocages").select("*,profils(pseudo,profession)").order("created_at", { ascending: false }).limit(200);
+  if (r.error && /deblocages/.test(r.error.message)) return null;
+  return check(r) as Deblocage[];
+}
+export async function trancherDeblocage(id: number, status: Statut) {
+  const rows = check(await (await sb()).from("deblocages").update({ status }).eq("id", id).select("id"));
   if (!rows?.length) throw new Error("Modification refusée : compte administrateur requis");
 }
 /** Avant le passage de mementos.sql dans Supabase, seule la période de 30 jours existe. */

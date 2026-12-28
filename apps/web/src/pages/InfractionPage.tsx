@@ -8,7 +8,8 @@ import { MaNote } from "@/pages/CarnetPages";
 import { Button } from "@/components/ui/button";
 import { compterConsultation } from "@/lib/compte";
 import { AMENDE_MAX, dateFr, getChangements, getTextes, getTextesAu, getTextesParCle, libelleNature, type Base, type Infraction } from "@/lib/data";
-import { enregistrer, jourLocal, lister, nouveauDossier, type Dossier } from "@/lib/carnet";
+import { enregistrer, jourLocal, lister, nouveauDossier, nouvelleFiche, type Dossier } from "@/lib/carnet";
+import { statut } from "@/lib/journee";
 import { exporter } from "@/lib/exports";
 import { useAsync, useBase } from "@/lib/hooks";
 import { getUserLists, toggleInList } from "@/lib/lists";
@@ -86,7 +87,14 @@ function Fiche({ d, base, alertes }: { d: Infraction; base: Base; alertes: React
   const navigate = useNavigate();
   const listes = useAsync(getUserLists, [d.natinf]);
   const dossiers = useAsync(() => lister("dossier"), [d.natinf]);
-  const classerDossier = async (x: Dossier) => { await enregistrer("dossier", { ...x, natinfs: x.natinfs.includes(d.natinf) ? x.natinfs.filter((k) => k !== d.natinf) : [...x.natinfs, d.natinf], maj: Date.now() }); dossiers.reload(); };
+  const modifiables = dossiers.data?.filter((x) => statut(x) !== "verrouillee") ?? [];
+  const classerDossier = async (x: Dossier, id: string) => { await enregistrer("dossier", { ...x, fiches: x.fiches.map((f) => (f.id !== id ? f : { ...f, natinfs: f.natinfs.includes(d.natinf) ? f.natinfs.filter((k) => k !== d.natinf) : [...f.natinfs, d.natinf] })), maj: Date.now() }); dossiers.reload(); };
+  /** Un seul dossier par journée : la nouvelle fiche rejoint celui du jour s'il existe. */
+  const nouvelleDansDossier = async () => {
+    const date = jour || jourLocal(), deja = modifiables.find((x) => x.date === date);
+    const x = deja ? { ...deja, fiches: [...deja.fiches, nouvelleFiche([d.natinf])], maj: Date.now() } : nouveauDossier(date, undefined, [d.natinf]);
+    await enregistrer("dossier", x); navigate(`/dossiers/${x.id}`);
+  };
   const favori = listes.data?.find((l) => l.id === "favoris")?.natinfs.includes(d.natinf);
   const basculer = async (id: string) => {
     await toggleInList(id, d.natinf);
@@ -121,10 +129,10 @@ function Fiche({ d, base, alertes }: { d: Infraction; base: Base; alertes: React
             {listes.data?.map((l) => (
               <li key={l.id}><label className="flex h-12 items-center gap-3 px-4 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={l.natinfs.includes(d.natinf)} onChange={() => basculer(l.id)} />{l.name}</label></li>
             ))}
-            {dossiers.data?.slice(0, 5).map((x) => (
-              <li key={x.id}><label className="flex min-h-12 items-center gap-3 px-4 py-2 text-sm"><input type="checkbox" className="size-4 shrink-0 accent-primary" checked={x.natinfs.includes(d.natinf)} onChange={() => classerDossier(x)} />Dossier : {x.titre || "sans titre"}</label></li>
+            {modifiables.slice(0, 3).flatMap((x) => x.fiches.map((f, k) => ({ x, f, k }))).slice(-5).map(({ x, f, k }) => (
+              <li key={f.id}><label className="flex min-h-12 items-center gap-3 px-4 py-2 text-sm"><input type="checkbox" className="size-4 shrink-0 accent-primary" checked={f.natinfs.includes(d.natinf)} onChange={() => classerDossier(x, f.id)} />{dateFr(x.date)}, fiche {k + 1}{f.titre && ` : ${f.titre}`}</label></li>
             ))}
-            <li><button type="button" className="flex h-12 w-full items-center gap-3 px-4 text-sm font-medium text-primary focus-visible:-outline-offset-2" onClick={async () => { const x = nouveauDossier([d.natinf]); if (jour) x.date = jour; await enregistrer("dossier", x); navigate(`/dossiers/${x.id}`); }}><FolderPlus className="size-4" />Nouveau dossier avec ce code</button></li>
+            <li><button type="button" className="flex h-12 w-full items-center gap-3 px-4 text-sm font-medium text-primary focus-visible:-outline-offset-2" onClick={nouvelleDansDossier}><FolderPlus className="size-4" />Nouvelle fiche d'intervention</button></li>
           </ul>
         )}
         <p className="hidden pt-4 text-sm text-muted-foreground lg:block">Une erreur sur cette fiche ? <Link className="lien" to={`/compte?natinf=${d.natinf}`}>La signaler</Link></p>

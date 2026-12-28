@@ -3,10 +3,11 @@ import texteUrl from "@/fonts/pdf-texte.ttf?url";
 import grasUrl from "@/fonts/pdf-gras.ttf?url";
 import titreUrl from "@/fonts/pdf-titre.ttf?url";
 import { AMENDE_MAX, dateFr, libelleNature, sigle, teinte, type Infraction, type Teinte } from "./data";
-import type { Astreinte, Dossier } from "./carnet";
+import { jourLocal, type Astreinte, type Dossier } from "./carnet";
 import type { Fabrique } from "./exports";
 import type { Resume } from "./resume";
-import { finGardeAVue } from "./calculs";
+import { AVERTISSEMENT, droitsPour, duree, echeance, enHeures, maximum, MOTIFS, REGIMES, totaux, type GardeAVue } from "./gav";
+import { jourDe, type Journee } from "./journee";
 import { mesures } from "./mesures";
 import type { Redaction } from "./natinfo";
 import type { Peine } from "./peines";
@@ -158,33 +159,78 @@ export async function pdfInfraction(i: Infraction, c: Circonstances = SANS_CIRCO
 }
 
 const heure = (d: Date) => d.toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-const enFichier = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 
-export async function pdfDossier(x: Dossier, resumes: Resume[]) {
-  const d = await nouveau("Dossier d'intervention");
-  d.texte(x.titre || "Intervention", 20, "titre", MARINE);
+const jourPdf = (iso: string) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "sans date");
+const suiviJournee = (x: Journee) => [x.debut && `De ${x.debut} à ${x.debut} le lendemain`, x.close ? `journée close le ${heure(new Date(x.close))}` : "journée non close"].filter(Boolean).join(", ");
+
+/** Un seul PDF pour la journée : toutes les fiches d'intervention à la suite. */
+export async function pdfDossier(x: Dossier, resumes: Resume[][]) {
+  const d = await nouveau("Dossier d'intervention"), aujourdhui = jourLocal();
+  d.texte(`Fiche Astreinte - ${jourPdf(x.date)} - Exportée le ${jourPdf(aujourdhui)}`, 15.5, "titre", MARINE);
+  d.espace(1.5);
+  d.texte([x.titre, x.service, `${x.fiches.length} intervention${x.fiches.length > 1 ? "s" : ""}`].filter(Boolean).join(", "), 10, "gras", ENCRE);
+  d.texte(suiviJournee(x), 9.5, "texte", GRIS);
+  const bloc = (titre: string, contenu: string) => { if (!contenu) return; d.espace(2); d.reserve(14); d.texte(titre, 9, "gras", GRIS); d.texte(contenu, 10.5); };
+  x.fiches.forEach((f, k) => {
+    d.section(`${k + 1}. ${f.titre || "Intervention"}`);
+    const quand = f.debut && f.fin ? `de ${f.debut} à ${f.fin}` : f.debut && `à ${f.debut}`;
+    d.texte([dateFr(jourDe(x, f.debut)), quand, f.lieu].filter(Boolean).join(", "), 9.5, "gras", GRIS);
+    bloc("Faits", f.faits);
+    if (resumes[k]?.length) { d.espace(3); d.texte("Infractions", 9, "gras", GRIS); d.espace(1); }
+    for (const r of resumes[k] ?? []) {
+      d.reserve(36);
+      d.plaque(r.i, 7.5); d.espace(5);
+      d.texte(r.i.qualification, 9.5, "gras"); d.espace(1);
+      d.texte(`Peine : ${r.peine}`, 9.5);
+      if (r.prescription) d.texte(`Prescription, cas général : ${dateFr(r.prescription)}`, 9.5);
+      if (r.mesures.length) d.texte(`Mesures : ${r.mesures.map((m) => `${m.nom} (${m.mot.toLowerCase()})`).join(", ")}`, 9.5);
+      d.espace(0.8);
+      d.texte(`Définie par ${r.i.definition}`, 8, "texte", GRIS); d.texte(`Réprimée par ${r.i.repression}`, 8, "texte", GRIS);
+      d.espace(4);
+    }
+    bloc("Observations", f.observations);
+    if (f.gav) bloc("Début de garde à vue", heure(new Date(f.gav)));
+  });
+  return d.fin(`Fiche Astreinte - ${x.date || "sans date"} - ${aujourdhui}.pdf`);
+}
+
+/** Fiche de garde à vue, toujours en français, même si les droits ont été lus dans une autre langue. */
+export async function pdfGav(g: GardeAVue, trouver: (n: number) => Infraction | undefined, langue: string) {
+  const d = await nouveau("Garde à vue"), r = REGIMES[g.regime], h = (x: string) => (x ? heure(new Date(x)) : "non renseigné");
+  const complet = (t: number) => new Date(t).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
+  const retenue = g.regime === "retenue", nom = retenue ? "Retenue" : "Garde à vue";
+  const ligne = (a: string, b: string, l = 58) => { if (!b) return; const haut = Math.max(5.4, d.lignes(b, 10, W - l), d.lignes(a, 9, l - 4)); d.reserve(haut); const y0 = d.ou(); d.texte(a, 9, "gras", GRIS, L, l - 4); d.aller(y0); d.texte(b, 10, "texte", ENCRE, L + l, W - l); d.aller(y0 + haut + 0.8); };
+  d.texte(`Fiche ${nom} - Personne ${g.rang}`, 20, "titre", MARINE);
   d.espace(1);
-  d.texte([x.date && dateFr(x.date), x.heure && `à ${x.heure}`, x.lieu].filter(Boolean).join(", "), 10, "texte", GRIS);
-  if (x.faits) { d.section("Faits"); d.texte(x.faits, 10.5); }
-  if (x.gav) {
-    const debut = new Date(x.gav);
-    d.section("Garde à vue");
-    d.texte(`Début : ${heure(debut)}`, 10); d.texte(`24 heures : ${heure(finGardeAVue(debut, 24))}`, 10); d.texte(`48 heures, si prolongation : ${heure(finGardeAVue(debut, 48))}`, 10);
+  d.texte(g.procedure ? `Procédure ${g.procedure}` : "Procédure non renseignée", 10.5, "gras");
+  d.texte("Fiche anonyme : l'identité figure seulement dans la procédure", 9, "texte", GRIS);
+  d.section("Mesure");
+  ligne("Régime", `${r.nom}, ${r.articles}`); ligne("Début", g.debut ? complet(new Date(g.debut).getTime()) : h("")); if (g.notification) ligne("Notification des droits", h(g.notification));
+  if (g.deja) ligne("Temps déjà passé, mêmes faits", enHeures(g.deja * 60_000));
+  ligne("Durée autorisée", `${duree(g)} heures, sur ${maximum(g.regime)} au plus pour ce régime`); if (g.debut) ligne("Échéance", complet(echeance(g)));
+  if (g.motifs.length) ligne("Motifs (art. 62-2)", g.motifs.map((m) => MOTIFS[m]).filter(Boolean).join(", "));
+  ligne("Fin de la mesure", g.fin ? [complet(new Date(g.fin).getTime()), g.issue].filter(Boolean).join(", ") : "Mesure en cours à l'export");
+  if (g.natinfs.length) {
+    d.section(g.natinfs.length > 1 ? "Infractions visées" : "Infraction visée");
+    for (const n of g.natinfs) { const f = trouver(n); if (f) { d.reserve(20); d.plaque(f, 7.5); d.espace(5); d.texte(f.qualification, 9.5); d.espace(4); } }
   }
-  if (resumes.length) d.section(`Infractions (${resumes.length})`);
-  for (const r of resumes) {
-    d.reserve(40);
-    d.plaque(r.i, 7.5); d.espace(5);
-    d.texte(r.i.qualification, 9.5, "gras"); d.espace(1);
-    d.texte(`Peine : ${r.peine}`, 9.5);
-    if (r.prescription) d.texte(`Prescription, cas général : ${dateFr(r.prescription)}`, 9.5);
-    if (r.mesures.length) d.texte(`Mesures : ${r.mesures.map((m) => `${m.nom} (${m.mot.toLowerCase()})`).join(", ")}`, 9.5);
-    d.espace(0.8);
-    d.texte(`Définie par ${r.i.definition}`, 8, "texte", GRIS); d.texte(`Réprimée par ${r.i.repression}`, 8, "texte", GRIS);
-    d.espace(6);
+  d.section("Droits");
+  if (langue) ligne("Langue de lecture", langue); if (g.interprete) ligne("Interprète", g.interprete);
+  for (const m of droitsPour(g.regime)) {
+    const x = g.droits[m.id]; if (m.pour === "etranger" && !x) continue;
+    ligne(m.nom, [x?.notifie ? "Notifié" : "Non coché", m.info ? "" : x?.demande === "oui" ? `demandé${x.heure ? ` le ${h(x.heure)}` : ""}` : x?.demande === "non" ? "non demandé" : "réponse non renseignée", x?.suite].filter(Boolean).join(", "), 84);
   }
-  if (x.observations) { d.section("Observations"); d.texte(x.observations, 10.5); }
-  return d.fin(`dossier-${[x.date, enFichier(x.titre)].filter(Boolean).join("-") || "intervention"}.pdf`);
+  if (g.emargement) ligne("Émargement", g.emargement === "signe" ? "Signé" : "Refus de signer", 84);
+  if (g.prolongations.length) { d.section("Prolongations"); g.prolongations.forEach((p, k) => ligne(`${k + 1}. ${p.heures} heures`, [p.autorite, p.le && `décision du ${h(p.le)}`].filter(Boolean).join(", "))); }
+  if (g.actions.length) {
+    d.section("Déroulement");
+    for (const a of [...g.actions].sort((p, q) => p.debut.localeCompare(q.debut))) ligne(a.debut ? `${h(a.debut)}${a.fin ? ` à ${a.fin.slice(0, 10) === a.debut.slice(0, 10) ? a.fin.slice(11) : h(a.fin)}` : ""}` : "Heure non renseignée", [a.quoi, a.note].filter(Boolean).join(" : "));
+    const t = totaux(g); if (t.length) { d.espace(1); d.texte(`Durées cumulées. ${t.join(", ")}`, 9.5, "gras"); }
+  }
+  if (g.observations) { d.section("Observations"); d.texte(g.observations, 10.5); }
+  d.section("Avertissement");
+  for (const p of AVERTISSEMENT) { d.texte(p, 8.5, "texte", GRIS); d.espace(1.5); }
+  return d.fin(`${retenue ? "retenue" : "garde-a-vue"}-${[g.procedure || g.debut.slice(0, 10), `personne-${g.rang}`].join("-").toLowerCase()}.pdf`);
 }
 
 export async function pdfAstreinte(a: Astreinte, trouver: (n: number) => Infraction | undefined) {
@@ -192,10 +238,11 @@ export async function pdfAstreinte(a: Astreinte, trouver: (n: number) => Infract
   d.texte(`Astreinte du ${new Date(a.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}`, 20, "titre", MARINE);
   d.espace(1);
   d.texte([a.service, `${a.interventions.length} intervention${a.interventions.length > 1 ? "s" : ""}`].filter(Boolean).join(", "), 10, "texte", GRIS);
+  d.texte(suiviJournee(a), 9.5, "texte", GRIS);
   a.interventions.forEach((x, k) => {
     d.section(`${k + 1}. ${x.objet || "Intervention"}`);
     const quand = x.debut && x.fin ? `De ${x.debut} à ${x.fin}` : x.debut && `À ${x.debut}`;
-    if (quand || x.lieu) { d.texte([quand, x.lieu].filter(Boolean).join(", "), 9.5, "gras", GRIS); d.espace(1); }
+    if (quand || x.lieu) { d.texte([jourDe(a, x.debut) !== a.date && dateFr(jourDe(a, x.debut)), quand, x.lieu].filter(Boolean).join(", "), 9.5, "gras", GRIS); d.espace(1); }
     if (x.texte) d.texte(x.texte, 10.5);
     for (const n of x.natinfs) { const f = trouver(n); if (f) { d.espace(1); d.texte(`NATINF ${n} : ${f.qualification}`, 9, "texte", ACCENT); } }
   });

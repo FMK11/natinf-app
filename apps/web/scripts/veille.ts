@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { shardOf, SHARDS } from "../src/lib/articles.ts";
 import { codesSuivis } from "../src/data/contenus.ts";
-import { ARTICLES_OUTILS, SOURCES, SOURCES_MESURES } from "../src/data/outils.ts";
+import { ARTICLES_OUTILS, SOURCES, SOURCES_GAV, SOURCES_MESURES } from "../src/data/outils.ts";
 import type { Alerte, NatinfFile, Texte, VeilleFile } from "../src/lib/types.ts";
 
 const url = (p: string) => new URL(`../${p}`, import.meta.url);
@@ -47,7 +47,7 @@ if (process.argv.includes("--valider")) {
 const ref = read<Ref>(REF);
 const alertes: Alerte[] = [];
 const outilsDe = (key: string) =>
-  Object.entries({ ...SOURCES, mesures: SOURCES_MESURES }).filter(([, l]) => (l as readonly string[]).includes(key)).map(([o]) => `outil:${o}`);
+  Object.entries({ ...SOURCES, mesures: SOURCES_MESURES, gav: SOURCES_GAV }).filter(([, l]) => (l as readonly string[]).includes(key)).map(([o]) => `outil:${o}`);
 
 for (const [n, usages] of suivis) {
   const now = signature(n), old = ref.natinf[n];

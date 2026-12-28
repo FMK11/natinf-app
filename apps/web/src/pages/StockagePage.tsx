@@ -6,18 +6,21 @@ import { demander } from "@/components/dialogue";
 import { Button } from "@/components/ui/button";
 import { effacer, lister, type Genre } from "@/lib/carnet";
 import { dateFr } from "@/lib/data";
+import { active } from "@/lib/gav";
 import { choisirDossier, DOSSIER_POSSIBLE, lireExports, nomDuDossier, supprimerExports } from "@/lib/exports";
 import { useAsync } from "@/lib/hooks";
 import { ADRESSE } from "@/lib/installation";
-import { restaurer, sauvegarder } from "@/lib/sauvegarde";
+import { aSauver, restaurer, sauvegarder } from "@/lib/sauvegarde";
 import { ancienne, LOTS, mesurer, octets, poids, vider, type Lot } from "@/lib/stockage";
 
 interface Element { cle: string; genre: Genre; id: string; nom: string; detail: string; octets: number; vieux?: boolean }
 async function carnet(): Promise<Element[]> {
-  const [a, d, n] = await Promise.all([lister("astreinte"), lister("dossier"), lister("note")]);
+  const [a, d, n, g] = await Promise.all([lister("astreinte"), lister("dossier"), lister("note"), lister("gav")]);
   return [
     ...a.map((x) => ({ cle: `a${x.id}`, genre: "astreinte" as const, id: x.id, nom: `Astreinte du ${dateFr(x.date)}`, detail: `${x.interventions.length} intervention${x.interventions.length > 1 ? "s" : ""}`, octets: poids(x), vieux: ancienne(x.date) })),
-    ...d.map((x) => ({ cle: `d${x.id}`, genre: "dossier" as const, id: x.id, nom: `Dossier : ${x.titre || "sans titre"}`, detail: x.date ? `Faits du ${dateFr(x.date)}` : "Sans date", octets: poids(x), vieux: Boolean(x.date) && ancienne(x.date) })),
+    ...d.map((x) => ({ cle: `d${x.id}`, genre: "dossier" as const, id: x.id, nom: x.date ? `Dossier du ${dateFr(x.date)}` : "Dossier sans date", detail: `${x.fiches.length} fiche${x.fiches.length > 1 ? "s" : ""}${x.titre ? `, ${x.titre}` : ""}`, octets: poids(x), vieux: Boolean(x.date) && ancienne(x.date) })),
+    // Une mesure en cours ne se propose pas à la suppression
+    ...g.filter((x) => !active(x)).map((x) => ({ cle: `g${x.id}`, genre: "gav" as const, id: x.id, nom: `Garde à vue, personne ${x.rang}`, detail: [x.procedure, x.debut && dateFr(x.debut)].filter(Boolean).join(", ") || "Non lancée", octets: poids(x), vieux: Boolean(x.fin) && ancienne(x.fin.slice(0, 10)) })),
     ...n.map((x) => ({ cle: `n${x.id}`, genre: "note" as const, id: x.id, nom: `Note sur le NATINF ${x.id}`, detail: `Modifiée le ${dateFr(new Date(x.maj).toISOString())}`, octets: poids(x) })),
   ];
 }
@@ -74,7 +77,8 @@ function Sauvegarde({ onFin }: { onFin: () => void }) {
   const { data: dossier } = useAsync(nomDuDossier, []);
   const boite = useRef<HTMLElement>(null);
   useEffect(() => { if (viser) setTimeout(() => boite.current?.scrollIntoView({ block: "start" }), 600); }, [viser]);
-  const sauver = () => sauvegarder().then(() => setMessage({ ok: "Sauvegarde créée. Vérifiez qu'elle est bien dans vos fichiers." }), (e: Error) => setMessage(e.name === "AbortError" ? {} : { ko: e.message }));
+  const { data: quoi } = useAsync(aSauver, []);
+  const sauver = () => sauvegarder().then((fait) => setMessage(fait ? { ok: "Sauvegarde créée. Vérifiez qu'elle est bien dans vos fichiers." } : {}), (e: Error) => setMessage(e.name === "AbortError" ? {} : { ko: e.message }));
   const reprendre = async (f?: File) => { if (!f) return; try { setMessage({ ok: await restaurer(await f.text()) }); onFin(); } catch (e) { setMessage({ ko: (e as Error).message }); } };
   return (
     <section ref={boite} className="scroll-mt-28 space-y-3">
@@ -85,10 +89,11 @@ function Sauvegarde({ onFin }: { onFin: () => void }) {
           <li>Retirez NAT-INF de l'écran d'accueil.</li>
           <li>Ouvrez {ADRESSE} dans Safari, puis Partager et « Sur l'écran d'accueil ».</li>
           <li>Dans la nouvelle app, ouvrez Carnet, Espace de stockage, puis Restaurer.</li>
-        </ol> : <p className="max-w-prose text-muted-foreground">{dossier ? `Une copie de vos listes, dossiers, astreintes et notes se tient à jour dans « ${dossier} ». Après une désinstallation, choisissez de nouveau ce dossier pour tout retrouver.` : DOSSIER_POSSIBLE ? "Choisissez un dossier ci-dessus : une copie de vos listes, dossiers, astreintes et notes s'y tiendra à jour seule. Vous pouvez aussi créer un fichier ici." : "Un fichier avec vos listes, dossiers, astreintes et notes, à créer avant de désinstaller l'app ou de changer d'appareil."} Cette copie n'est pas chiffrée : gardez-la en lieu sûr.</p>}
+        </ol> : quoi && !quoi.length ? <p className="max-w-prose text-muted-foreground">Rien à sauvegarder : vous n'avez encore créé ni liste, ni dossier, ni note. Vous pouvez remettre ici une sauvegarde faite sur une autre installation.</p>
+          : <p className="max-w-prose text-muted-foreground">{dossier ? `Une copie de vos listes, dossiers, astreintes, gardes à vue et notes se tient à jour dans « ${dossier} ». Après une désinstallation, choisissez de nouveau ce dossier pour tout retrouver.` : DOSSIER_POSSIBLE ? "Choisissez un dossier ci-dessus : une copie de vos listes, dossiers, astreintes, gardes à vue et notes s'y tiendra à jour seule. Vous pouvez aussi créer un fichier ici." : "Un fichier avec vos listes, dossiers, astreintes, gardes à vue et notes, à créer avant de désinstaller l'app ou de changer d'appareil."} Cette copie n'est pas chiffrée : gardez-la en lieu sûr.</p>}
         <div className="flex flex-wrap gap-3">
-          <Button variant={reinstaller ? "default" : "outline"} onClick={sauver}>Sauvegarder</Button>
-          <Button variant="outline" asChild><label className="cursor-pointer focus-within:outline-2 focus-within:outline-primary">Restaurer<input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { void reprendre(e.target.files?.[0]); e.target.value = ""; }} /></label></Button>
+          {quoi && quoi.length > 0 && <Button variant={reinstaller ? "default" : "outline"} onClick={sauver}>Sauvegarder</Button>}
+          <Button variant="outline" asChild><label className="cursor-pointer focus-within:outline-2 focus-within:outline-primary">Restaurer une sauvegarde<input type="file" accept=".sauvegarde,.json,application/json,application/octet-stream" className="sr-only" onChange={(e) => { void reprendre(e.target.files?.[0]); e.target.value = ""; }} /></label></Button>
         </div>
         <p role="status" className={`text-sm ${message.ko ? "text-erreur" : "text-ok"}`}>{message.ko ?? message.ok}</p>
       </div>

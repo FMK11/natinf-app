@@ -18,4 +18,8 @@ export type Outil = keyof typeof SOURCES;
 /** Articles sur lesquels reposent les mesures affichées sur chaque fiche (lib/mesures.ts). */
 export const SOURCES_MESURES = ["C.P.P:55-1", "C.P.P:62-2", "C.P.P:67", "C.P.P:231", "C.P.P:380-16", "C.P.P:381", "C.P.P:521", "C.P.P:706-55", "C.P.P:R40-25", "C.P.P:R40-38-2", "C.ROUTE:R121-6"] as const;
 
-export const ARTICLES_OUTILS: string[] = [...new Set([...Object.values(SOURCES).flat(), ...SOURCES_MESURES])];
+/** Articles sur lesquels reposent les durées et les droits du module Garde à vue (lib/gav.ts). */
+export const SOURCES_GAV = ["C.P.P:62-2", "C.P.P:63", "C.P.P:63-1", "C.P.P:63-2", "C.P.P:63-3", "C.P.P:63-3-1", "C.P.P:63-4", "C.P.P:63-4-1", "C.P.P:63-4-2", "C.P.P:64", "C.P.P:706-73", "C.P.P:706-73-1", "C.P.P:706-88", "C.P.P:706-88-1", "C.P.P:706-88-2", "C.P.P:706-88-3", "C.P.P:803-6",
+  ...["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"].map((n) => `C.J.P.M:L413-${n}`)];
+
+export const ARTICLES_OUTILS: string[] = [...new Set([...Object.values(SOURCES).flat(), ...SOURCES_MESURES, ...SOURCES_GAV])];

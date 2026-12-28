@@ -32,6 +32,7 @@ export function SourcesPage() {
           <li><a className="lien" href="https://echanges.dila.gouv.fr/OPENDATA/LEGI/" target="_blank" rel="noreferrer">Base LEGI de Légifrance</a>, DILA, Licence Ouverte 2.0</li>
           <li><a className="lien" href="https://www.courdecassation.fr/recherche-judilibre" target="_blank" rel="noreferrer">Judilibre</a>, Cour de cassation (lien de recherche)</li>
           <li><a className="lien" href="https://natinfo.app/" target="_blank" rel="noreferrer">natinfo.app et ses contributeurs</a> : rédactions, contrôles routiers, peines complémentaires. Une fiche est copiée quand vous l'ouvrez, puis redemandée après 30 jours</li>
+          <li><a className="lien" href="https://www.justice.gouv.fr/documentation/ressources/formulaires-notification-droits" target="_blank" rel="noreferrer">Déclarations des droits</a>, ministère de la Justice, Licence Ouverte 2.0 : garde à vue, retenue et audition libre en plus de 30 langues, contrôlées chaque nuit</li>
           <li><a className="lien" href="https://codes.droit.org/" target="_blank" rel="noreferrer">codes.droit.org</a> : codes en PDF (liens directs)</li>
           <li><a className="lien" href="https://www.dictionnaire-juridique.com/" target="_blank" rel="noreferrer">Dictionnaire juridique</a> de Serge Braudo (index et liens)</li>
           <li><a className="lien" href="https://huggingface.co/intfloat/multilingual-e5-small" target="_blank" rel="noreferrer">multilingual-e5-small</a>, licence MIT : modèle de la recherche par IA</li>
