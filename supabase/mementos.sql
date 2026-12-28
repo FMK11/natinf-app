@@ -50,6 +50,16 @@ select v.id, v.titre, v.sous_titre, v.natinfs, (select coalesce(max(ordre), -1) 
 ) as v (id, titre, sous_titre, natinfs, rang)
 on conflict (id) do nothing;
 
+-- Version 4.8 : deux-roues, inter-files, conduite acrobatique et gaz hilarant, ajoutés à la suite sans toucher aux vôtres.
+insert into public.mementos (id, titre, sous_titre, natinfs, ordre)
+select v.id, v.titre, v.sous_titre, v.natinfs, (select coalesce(max(ordre), -1) from public.mementos) + v.rang from (values
+  ('deux-roues', 'Contrôle des deux-roues', 'Contrôle technique, casque, permis, bruit, passagers', array[35613,35614,35615,12931,12932,22921,12933,22922,32129,32034,32033,32035,32032,7536,22872,11385,25341,21213,11384,21214,28094,28095,28096,28097,28028,28029,6126,22656,22657,22658,35150,6210,9921,22926,22927,238,26165,22887,7542,24028,24029,24030,27453,27463,27450,27451,10205,21215,31085,31086,31087], 1),
+  ('inter-files', 'Circulation inter-files', 'Où, à quelle vitesse et pour qui', array[35714,35715,35716,6094,217,11054,6102,6292], 2),
+  ('conduite-acrobatique', 'Conduite acrobatique et rodéos', 'De la contravention au délit', array[35564,32805,32806,32807,32808,32809,32810,32811,32812,32813,32814,32815,32816,32817,32818,32819,35945,35946,35947], 3),
+  ('gaz-hilarant', 'Gaz hilarant et produits détournés', 'Protoxyde d''azote : usage, détention, vente, provocation', array[40239,40240,40241,40237,40238,34027,34028,34029,34030,34031,40242,40243,40244,34026,40245], 4)
+) as v (id, titre, sous_titre, natinfs, rang)
+on conflict (id) do nothing;
+
 -- Tableau de bord sur 7, 30 ou 90 jours, comparé à la période d'avant. Compteurs anonymes, réservés aux administrateurs.
 create or replace function public.tableau_periode(p_jours integer) returns json language plpgsql stable security definer set search_path = ''
 as $$

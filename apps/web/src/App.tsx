@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { BookOpen, BookText, Calculator, CircleUserRound, Download, Inbox, LayoutGrid, Moon, Search, Sun, WifiOff } from "lucide-react";
 import { BandeauMaj } from "@/components/maj";
+import { VERSION } from "@/lib/maj";
 import { Dialogue } from "@/components/dialogue";
 import { DecompteEntete } from "@/components/gav";
 import { Logo } from "@/components/Logo";
@@ -96,6 +97,17 @@ function Marque({ enLigne }: { enLigne: boolean }) {
   );
 }
 
+/** Version en ligne et année en cours, relue à chaque changement de page. */
+function PiedDePage() {
+  useLocation();
+  return (
+    <footer className="no-print mt-16 flex flex-col gap-3 border-t border-border pt-6 pb-32 text-sm text-muted-foreground md:flex-row md:justify-between lg:pb-8">
+      <p>Information non officielle, seul Légifrance fait foi<br /><span className="tabular-nums">NAT-INF v.{VERSION}, {new Date().getFullYear()}</span></p>
+      <p className="flex flex-wrap gap-x-5 gap-y-2"><Link to="/sources" className="hover:text-foreground">Sources et veille</Link><Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link><Link to="/contact" className="hover:text-foreground">Contact</Link></p>
+    </footer>
+  );
+}
+
 /** Toujours visible : inviter à se connecter, ou montrer qui est connecté. */
 function BoutonCompte() {
   const { data: s, loading } = useSession(), gav = useGavs().length > 0;
@@ -184,10 +196,7 @@ export default function App() {
         </header>
         <div className="mx-auto flex min-h-[calc(100dvh-4.75rem)] max-w-6xl flex-col px-4 sm:px-6">
           <Contenu />
-          <footer className="no-print mt-16 flex flex-col gap-3 border-t border-border pt-6 pb-32 text-sm text-muted-foreground md:flex-row md:justify-between lg:pb-8">
-            <p>Information non officielle, seul Légifrance fait foi</p>
-            <p className="flex flex-wrap gap-x-5 gap-y-2"><Link to="/sources" className="hover:text-foreground">Sources et veille</Link><Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link><Link to="/contact" className="hover:text-foreground">Contact</Link></p>
-          </footer>
+          <PiedDePage />
         </div>
         <Veilleur />
         <Dialogue />

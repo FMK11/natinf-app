@@ -1,4 +1,4 @@
-import { CODES, estLoi, parseRefs, shardOf, SHARDS, type ArticleRef } from "./articles";
+import { ARRETES_NOMS, CODES, estLoi, parseRefs, shardOf, SHARDS, type ArticleRef } from "./articles";
 import type { Alerte, Ancien, ChangesFile, CodesFile, DicoFile, NatinfFile, Nature, Row, Texte, VeilleFile } from "./types";
 
 export interface Infraction { natinf: number; nature: Nature; classe: number; qualification: string; definition: string; repression: string }
@@ -118,7 +118,6 @@ export async function getTextesAu(raw: string, jour: string): Promise<ArticleAu[
   }));
 }
 
-const ARRETES_NOMS: Record<string, string> = { "ARRETE-RADARS": "Arrêté du 4 juin 2009, cinémomètres", "ARRETE-ETHYLOMETRES": "Arrêté du 8 juillet 2003, éthylomètres", "ARRETE-CT-LEGERS": "Arrêté du 18 juin 1991, contrôle technique", "ARRETE-CT-L": "Arrêté du 23 octobre 2023, contrôle technique" };
 /** Textes d'après leur clé, ex. « C.ROUTE:L413-1 ». */
 export const getTextesParCle = (cles: readonly string[]) => Promise.all(cles.map((key) => {
   const [code, numero] = key.split(":");

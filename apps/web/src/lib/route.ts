@@ -71,8 +71,8 @@ const NOMBRE: Record<string, number> = { un: 1, "d'un": 1, deux: 2, trois: 3, qu
 function pointsDe(phrase: string): number | null {
   if (/trois quarts du nombre maximal/i.test(phrase)) return 9;
   if (/moitié du nombre (?:maximal de points|de points (?:maximal|initial))/i.test(phrase)) return 6;
-  const m = /réduction (?:de |d')?(un|deux|trois|quatre|cinq|six) points?/i.exec(phrase) ?? /réduction d'(un) point/i.exec(phrase);
-  return m ? NOMBRE[m[1].toLowerCase()] : null;
+  const m = /réduction (?:de |d')?(un|deux|trois|quatre|cinq|six|[1-6]) points?/i.exec(phrase) ?? /réduction d'(un) point/i.exec(phrase);
+  return m ? NOMBRE[m[1].toLowerCase()] ?? Number(m[1]) : null;
 }
 
 function points(d: Fiche, t: Texte[], annonce?: number): Controle {
@@ -140,6 +140,13 @@ function prescrite(nom: string, re: RegExp, t: Texte[], conf: Texte | undefined,
   for (const a of t) {
     const s = phrases(a.texte).find((p) => re.test(p) && /peu(?:t|vent)(?: également| être| en outre|,)*.*prescri/i.test(p));
     if (s) return { nom, statut: "possible", mot: CONDITION.test(s) ? "Selon le cas" : "Possible", detail: "", citation: s, article: a.key };
+  }
+  // Articles qui disent « est immobilisé », « peut être immobilisé » ou « peuvent entraîner l'immobilisation »
+  if (nom === "Immobilisation") for (const a of t) {
+    const s = phrases(a.texte).find((p) => /(?:est|peut être) immobilisé (?:et retiré|dans les conditions)|peuvent entraîner l'immobilisation/i.test(p));
+    // R. 431-1 : seulement le deux-roues dont le conducteur est sans casque
+    if (!s || (/deux roues/i.test(s) && /TRICYCLE|PASSAGER|REDEVABLE/.test(d.qualification))) continue;
+    return /est immobilisé/i.test(s) ? { nom, statut: "oui", mot: "Obligatoire", detail: "", citation: s, article: a.key } : { nom, statut: "possible", mot: "Possible", detail: "", citation: s, article: a.key };
   }
   // L. 325-1-1 : la confiscation encourue ouvre l'immobilisation et la fourrière, sur autorisation
   if (cas) return { nom, statut: "possible", mot: "Avec accord", detail: `Sur autorisation préalable du préfet (I, ${cas})${conf ? ", ou du procureur de la République si la confiscation du véhicule est encourue (L. 325-1-1)" : ""}`, article: "C.ROUTE:L325-1-2" };
@@ -224,6 +231,27 @@ export const codesDe = (rows: Row[], articles: string[]) => {
 };
 
 /** Délit que son article permet d'éteindre par une amende forfaitaire : phrase officielle. */
+/** Alinéas ou paragraphes d'un article cités dans une référence, ex. « ART.L.3611-4 AL.1,AL.3 ». */
+function passages(ref: string, cle: string, re: RegExp): string[] {
+  const num = cle.slice(cle.lastIndexOf(":") + 1).replace(/^([LR])/, "$1.").replace(/[.*]/g, "\\$&");
+  const suite = new RegExp(`ART\\.${num}(?![\\d-])([^;]*?)(?=ART\\.|[, ][LR]\\.\\d|$)`).exec(ref)?.[1] ?? "";
+  return [...suite.matchAll(re)].map((m) => m[1]);
+}
+/** Amende forfaitaire réservée à un délit précis de l'article. null : la référence ne permet pas de trancher. */
+function delitVise(d: Fiche, a: Texte, phrase: string): boolean | null {
+  if (/^Pour le délit (?:prévu|mentionné) au (?:même )?premier alinéa/i.test(phrase)) {
+    const al = passages(d.definition, a.key, /AL\.(\d+)/g);
+    const puni = passages(d.repression, a.key, /AL\.(\d+)/g);
+    if (!al.length) return null;
+    return al.every((n) => n === "1") ? true : !al.includes("1") || (puni.length > 0 && !puni.includes("1")) ? false : null;
+  }
+  const point = /pour l'infraction mentionnée au (\d+)° du I du présent article/i.exec(phrase)?.[1];
+  if (!point) return null;
+  const rang = passages(d.definition, a.key, /(\d+)°/g), par = passages(d.definition, a.key, /§([IVX]+)/g);
+  if (par.some((p) => p !== "I")) return false;
+  return rang.length ? rang.includes(point) : null;
+}
+
 export function forfaitaire(d: Fiche, textes: Texte[]): Controle | undefined {
   if (d.nature !== "delit") return;
   const rep = new Set(parseRefs(d.repression).map((a) => a.key)), nom = "Amende forfaitaire";
@@ -231,6 +259,13 @@ export function forfaitaire(d: Fiche, textes: Texte[]): Controle | undefined {
     const l = rep.has(a.key) ? phrases(a.texte) : [], s = l.find((p) => /action publique/i.test(p) && /éteinte/i.test(p) && /amende forfaitaire/i.test(p));
     if (!s) continue;
     if (/RECIDIVE/.test(d.qualification) && !/y compris en cas de récidive/i.test(s)) return { nom, statut: "non", mot: "Non", detail: "Exclue en récidive, sauf si la loi en dispose autrement", article: "C.P.P:495-17" };
+    const vise = delitVise(d, a, s);
+    if (vise === false) return { nom, statut: "non", mot: "Non", detail: "", citation: s, article: a.key };
+    if (vise) return { nom, statut: "possible", mot: "Possible", detail: "", citation: s, article: a.key };
+    // Inscrite dans le I sans dire si elle vaut pour les cas aggravés des paragraphes suivants
+    const avant = a.texte.slice(0, a.texte.indexOf(s)).match(/(?:^|\n)\s*[IVX]+\s*\.?\s*[-–—]/g) ?? [], paragraphes = passages(d.repression, a.key, /§([IVX]+)/g);
+    if (avant.length === 1 && a.texte.indexOf(s) > 0 && /\n\s*II\s*\.?\s*[-–—]/.test(a.texte) && paragraphes.length && !paragraphes.includes("I"))
+      return { nom, statut: "possible", mot: "Selon le cas", detail: "L'article l'inscrit à son I, avec le délit simple, et n'en dit rien pour les cas aggravés", article: a.key };
     return { nom, statut: "possible", mot: (a.texte.match(/\bpuni/gi)?.length ?? 0) > 1 || CONDITION.test(s) ? "Selon le cas" : "Possible", detail: "", citation: s, article: a.key };
   }
 }

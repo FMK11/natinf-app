@@ -1,9 +1,10 @@
-import type { Groupe, Regle } from "@/data/points";
+import type { Groupe, Regle } from "@/data/regles";
 import { jsPDF } from "jspdf";
 import texteUrl from "@/fonts/pdf-texte.ttf?url";
 import grasUrl from "@/fonts/pdf-gras.ttf?url";
 import titreUrl from "@/fonts/pdf-titre.ttf?url";
 import { amendeContravention } from "./amendes";
+import { reference } from "./articles";
 import { dateFr, getTextes, getTextesParCle, libelleNature, sigle, teinte, type Infraction, type Teinte } from "./data";
 import { jourLocal, type Astreinte, type Dossier } from "./carnet";
 import type { Fabrique } from "./exports";
@@ -112,7 +113,7 @@ export async function pdfMemento(id: string, titre: string, items: Infraction[],
     for (const r of regles) {
       d.reserve(26);
       d.texte(`${r.valeur}. ${r.titre}`, 10, "gras");
-      d.texte(`« ${r.citation} » (${r.article.replace("C.ROUTE:", "code de la route, art. ")})`, 8.5);
+      d.texte(`« ${r.citation} » (${reference(r.article)})`, 8.5);
       if (r.note) d.texte(r.note, 8.5, "texte", GRIS);
       d.espace(3);
     }

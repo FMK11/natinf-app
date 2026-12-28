@@ -65,6 +65,9 @@ export const normNum = (s: string) =>
 /** Fautes de saisie de la liste NATINF : le code pénal n'a pas d'article en « L. ». */
 const CORRIGES: Record<string, string> = { "C.PENAL:L513-1": "C.DOUANES", "C.PENAL:L454-1": "C.CONSOMMAT", "C.PENAL:L454-4": "C.CONSOMMAT" };
 
+/** Articles que la liste NATINF cite sous un numéro qui n'est pas celui de la base officielle : la provocation à l'inhalation de protoxyde. */
+const RENUMEROTES: Record<string, string> = { "C.SANTE.PUB:L3611-4-1": "L3611-5" };
+
 const CODE_RE = new RegExp(
   `(?<![A-Z.])(${Object.keys(CODES).sort((a, b) => b.length - a.length).map((c) => c.replace(/\./g, "\\.")).join("|")})(?![A-Z])`,
 );
@@ -82,7 +85,8 @@ export function parseRefs(raw: string | null | undefined): ArticleRef[] {
   const flush = (tail: string) => {
     const code = tail.match(CODE_RE)?.[1] ?? null;
     const label = code ? CODES[code] : tail.replace(/^[\s,.]+|[\s.]+$/g, "");
-    for (const numero of pending) {
+    for (const cite of pending) {
+      const numero = RENUMEROTES[`${code}:${cite}`] ?? cite;
       const juste = CORRIGES[`${code}:${numero}`], key = `${juste ?? code ?? label}:${numero}`;
       out.set(key, { key, code: juste ?? code, codeName: juste ? CODES[juste] : label, numero });
     }
@@ -107,6 +111,15 @@ export function sigleTexte(titre: string): string | null {
   const type = /organique/i.test(m[0]) ? "LOI-ORG" : { l: "LOI", o: "ORD", d: "DECRET" }[m[1][0].toLowerCase()];
   return `${type}${m[2] ? ` ${m[2]}` : ""} DU ${m[3].padStart(2, "0")}/${String(mois).padStart(2, "0")}/${m[5]}`;
 }
+export const ARRETES_NOMS: Record<string, string> = { "ARRETE-RADARS": "Arrêté du 4 juin 2009, cinémomètres", "ARRETE-ETHYLOMETRES": "Arrêté du 8 juillet 2003, éthylomètres", "ARRETE-CT-LEGERS": "Arrêté du 18 juin 1991, contrôle technique", "ARRETE-CT-L": "Arrêté du 23 octobre 2023, contrôle technique", "ARRETE-N2O": "Arrêté du 19 juillet 2023, protoxyde d'azote" };
+
+/** « art. L. 3611-4 du code de la santé publique » */
+export function reference(key: string): string {
+  const i = key.lastIndexOf(":"), code = CODES[key.slice(0, i)], arrete = ARRETES_NOMS[key.slice(0, i)];
+  if (arrete) return `art. ${key.slice(i + 1)}, ${arrete[0].toLowerCase()}${arrete.slice(1).split(",")[0]}`;
+  return `art. ${key.slice(i + 1).replace(/^([LRD])/, "$1. ")} du ${code[0].toLowerCase()}${code.slice(1)}`;
+}
+
 /** Texte hors code dont la base LEGI donne les articles. */
 export const estLoi = (key: string) => /^(?:LOI(?:-ORG)?|ORD|DECRET) (?:\d+-\d+ )?DU \d\d\/\d\d\/\d{4}:/.test(key);
 

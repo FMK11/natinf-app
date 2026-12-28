@@ -1,6 +1,6 @@
 import type { ArticleRef } from "../lib/articles.ts";
 import type { Row } from "../lib/types.ts";
-import { GROUPES } from "./points.ts";
+import { GROUPES } from "./regles.ts";
 
 /** Tout code cité ici est surveillé : la veille signale s'il change de libellé ou disparaît. */
 
@@ -22,6 +22,14 @@ export const MEMENTOS: Memento[] = [
     natinfs: GROUPES["six-points"].flatMap((g) => g.natinfs) },
   { id: "six-points-accidents", title: "Accidents corporels : 6 points", subtitle: "Homicide et blessures par un conducteur",
     natinfs: GROUPES["six-points-accidents"].flatMap((g) => g.natinfs) },
+  { id: "deux-roues", title: "Contrôle des deux-roues", subtitle: "Contrôle technique, casque, permis, bruit, passagers",
+    natinfs: GROUPES["deux-roues"].flatMap((g) => g.natinfs) },
+  { id: "inter-files", title: "Circulation inter-files", subtitle: "Où, à quelle vitesse et pour qui",
+    natinfs: GROUPES["inter-files"].flatMap((g) => g.natinfs) },
+  { id: "conduite-acrobatique", title: "Conduite acrobatique et rodéos", subtitle: "De la contravention au délit",
+    natinfs: GROUPES["conduite-acrobatique"].flatMap((g) => g.natinfs) },
+  { id: "gaz-hilarant", title: "Gaz hilarant et produits détournés", subtitle: "Protoxyde d'azote : usage, détention, vente, provocation",
+    natinfs: GROUPES["gaz-hilarant"].flatMap((g) => g.natinfs) },
 ];
 
 export const LISTES_DEFAUT = [

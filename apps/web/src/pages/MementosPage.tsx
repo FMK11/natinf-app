@@ -3,14 +3,16 @@ import { Download, Printer } from "lucide-react";
 import { ARevoir, Article, Etat, Fiches, Liens, Retour } from "@/components/commun";
 import { Button } from "@/components/ui/button";
 import { icone } from "@/data/icones";
-import { REGLES, SOURCES_POINTS, grouper, type Groupe, type Regle } from "@/data/points";
+import { SUITES, croissant, grouper, reglesAu, sources, type Groupe, type Regle } from "@/data/regles";
 import { exporter } from "@/lib/exports";
+import { reference } from "@/lib/articles";
 import { useAsync, useBase } from "@/lib/hooks";
+import { jourLocal } from "@/lib/carnet";
 import { useMementos } from "@/lib/mementos";
 import { getTextesParCle, type Base, type Infraction } from "@/lib/data";
 
-const numero = (cle: string) => cle.replace("C.ROUTE:", "").replace(/^([LR])/, "$1. ");
-const fiches = (base: Base, natinfs: number[]) => natinfs.map((n) => base.get(n)).filter((x): x is Infraction => Boolean(x));
+/** Du plus petit au plus grand numéro, quel que soit l'ordre enregistré. */
+const fiches = (base: Base, natinfs: number[]) => croissant(natinfs).map((n) => base.get(n)).filter((x): x is Infraction => Boolean(x));
 
 function Regles({ regles }: { regles: Regle[] }) {
   return (
@@ -22,7 +24,7 @@ function Regles({ regles }: { regles: Regle[] }) {
             <dt className="text-2xl font-bold tracking-tight tabular-nums">{r.valeur}</dt>
             <dd className="max-w-prose space-y-1.5 text-sm leading-relaxed">
               <p className="font-semibold">{r.titre}</p>
-              <p className="text-muted-foreground"><q>{r.citation}</q> (art. {numero(r.article)})</p>
+              <p className="text-muted-foreground"><q>{r.citation}</q> ({reference(r.article)})</p>
               {r.note && <p>{r.note}</p>}
             </dd>
           </div>
@@ -32,9 +34,8 @@ function Regles({ regles }: { regles: Regle[] }) {
   );
 }
 
-/** Le retrait n'est pas immédiat : le moment vient de l'article L. 223-1, ouvert sous la liste. */
-function TextesPoints() {
-  const { data } = useAsync(() => getTextesParCle(SOURCES_POINTS), []);
+function Textes({ id }: { id: string }) {
+  const { data } = useAsync(() => getTextesParCle(sources(id)), [id]);
   return data && <section className="no-print space-y-3"><h2>Textes appliqués</h2><div className="panneau divide-y divide-border overflow-hidden">{data.map((a) => <Article key={a.key} a={a} />)}</div></section>;
 }
 
@@ -64,8 +65,8 @@ export function MementosPage() {
       <Liens colonnes items={mementos.map((x) => ({ to: `/mementos/${x.id}`, titre: x.title, detail: x.subtitle ? `${x.subtitle} (${x.natinfs.length})` : `${x.natinfs.length} infraction${x.natinfs.length > 1 ? "s" : ""}`, icon: icone(x.id) }))} />
     </div>
   );
-  const regles = REGLES[m.id], groupes = grouper(m.id, m.natinfs), voisin = mementos.find((x) => regles && x.id !== m.id && REGLES[x.id]);
-  const items = base ? fiches(base, groupes?.flatMap((g) => g.natinfs) ?? m.natinfs) : [];
+  const regles = reglesAu(m.id, jourLocal()), groupes = grouper(m.id, m.natinfs), suites = SUITES[m.id] ?? [];
+  const items = !base ? [] : groupes ? groupes.flatMap((g) => fiches(base, g.natinfs)) : fiches(base, m.natinfs);
   return (
     <div className="space-y-4">
       <Retour to="/mementos">Mémentos</Retour>
@@ -79,9 +80,9 @@ export function MementosPage() {
         </div>
         {groupes && regles ? <div className="space-y-8 pt-2">
           <Regles regles={regles} />
-          {voisin && <p className="no-print text-sm">Autre mémento : <Link className="lien" to={`/mementos/${voisin.id}`}>{voisin.title}</Link></p>}
+          {suites.length > 0 && <p className="no-print flex flex-wrap gap-x-6 gap-y-2 text-sm">Voir aussi {suites.map((s) => <Link key={s.to} className="lien" to={s.to}>{s.titre}</Link>)}</p>}
           <Groupes groupes={groupes} base={base} />
-          <TextesPoints />
+          <Textes id={m.id} />
         </div> : <Fiches items={items} />}
       </> : <Etat {...etat} />}
     </div>

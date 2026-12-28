@@ -1,10 +1,11 @@
-import { SOURCES_POINTS } from "./points.ts";
+import { REGLES, sources } from "./regles.ts";
 
 /** Articles de loi sur lesquels reposent les outils. La veille compare leur texte à la version vérifiée. */
 export const ARRETES: Record<string, string> = {
   JORFTEXT000020777051: "ARRETE-RADARS", // arrêté du 4 juin 2009, cinémomètres
   JORFTEXT000000420869: "ARRETE-ETHYLOMETRES", // arrêté du 8 juillet 2003
   JORFTEXT000000171443: "ARRETE-CT-LEGERS", // arrêté du 18 juin 1991, véhicules de 3,5 t au plus
+  JORFTEXT000047873395: "ARRETE-N2O", // arrêté du 19 juillet 2023, protoxyde d'azote vendu aux particuliers
   JORFTEXT000048242538: "ARRETE-CT-L", // arrêté du 23 octobre 2023, deux-roues, trois-roues et quadricycles
 };
 
@@ -32,4 +33,4 @@ export const SOURCES_ROUTE = ["C.ROUTE:L121-2", "C.ROUTE:L121-3", "C.ROUTE:L223-
 export const SOURCES_GAV = ["C.P.P:62-2", "C.P.P:63", "C.P.P:63-1", "C.P.P:63-2", "C.P.P:63-3", "C.P.P:63-3-1", "C.P.P:63-4", "C.P.P:63-4-1", "C.P.P:63-4-2", "C.P.P:64", "C.P.P:706-73", "C.P.P:706-73-1", "C.P.P:706-88", "C.P.P:706-88-1", "C.P.P:706-88-2", "C.P.P:706-88-3", "C.P.P:803-6",
   ...["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"].map((n) => `C.J.P.M:L413-${n}`)];
 
-export const ARTICLES_OUTILS: string[] = [...new Set([...Object.values(SOURCES).flat(), ...SOURCES_MESURES, ...SOURCES_ROUTE, ...SOURCES_GAV, ...SOURCES_POINTS])];
+export const ARTICLES_OUTILS: string[] = [...new Set([...Object.values(SOURCES).flat(), ...SOURCES_MESURES, ...SOURCES_ROUTE, ...SOURCES_GAV, ...Object.keys(REGLES).flatMap(sources)])];
