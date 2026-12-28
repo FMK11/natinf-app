@@ -116,11 +116,11 @@ function TexteDeLoi({ texte }: { texte: string }) {
 }
 
 /** Bloc secondaire replié : le titre dit ce qu'il contient, `note` ce qu'on y trouvera. */
-export function Repli({ titre, note, ouvert, className, children }: { titre: string; note?: ReactNode; ouvert?: boolean; className?: string; children: ReactNode }) {
+export function Repli({ titre, detail, note, ouvert, className, children }: { titre: string; detail?: string; note?: ReactNode; ouvert?: boolean; className?: string; children: ReactNode }) {
   return (
     <details open={ouvert} className={cn("panneau group/repli overflow-hidden", className)}>
       <summary className="flex min-h-14 list-none items-center gap-4 px-5 py-3 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:px-6 [&::-webkit-details-marker]:hidden">
-        <h2 className="min-w-0 flex-1">{titre}</h2>
+        <span className="min-w-0 flex-1"><h2>{titre}</h2>{detail && <span className="mt-1 block max-w-prose text-sm leading-normal text-muted-foreground">{detail}</span>}</span>
         {note && <span className="shrink-0 text-sm text-muted-foreground">{note}</span>}
         <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open/repli:rotate-180 motion-reduce:transition-none" />
       </summary>

@@ -33,6 +33,7 @@ import { ComparerPage } from "@/pages/ComparerPage";
 import { StockagePage } from "@/pages/StockagePage";
 import { CodePage, CodesPage, DefinitionPage, DictionnairePage } from "@/pages/DocumentsPages";
 import { ChangementsPage } from "@/pages/ChangementsPage";
+import { NouvellesLoisPage } from "@/pages/NouvellesLoisPage";
 import { StatsPage } from "@/pages/StatsPage";
 import { AccountPage } from "@/pages/AccountPage";
 import { AdminPage } from "@/pages/AdminPage";
@@ -229,6 +230,7 @@ const Contenu = () => (
       <Route path="/plus" element={<PlusPage />} />
       <Route path="/sources" element={<SourcesPage />} />
       <Route path="/changements" element={<ChangementsPage />} />
+      <Route path="/nouvelles-lois" element={<NouvellesLoisPage />} />
       <Route path="/stats" element={<StatsPage />} />
       <Route path="/confidentialite" element={<ConfidentialitePage />} />
       <Route path="/contact" element={<ContactPage />} />

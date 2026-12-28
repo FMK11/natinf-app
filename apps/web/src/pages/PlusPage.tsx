@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookMarked, ChartColumn, Check, CircleUserRound, Compass, Download, FileText, HardDrive, History, Mail, Share2, ShieldCheck } from "lucide-react";
+import { BookMarked, ChartColumn, Check, CircleUserRound, Compass, Download, FileText, HardDrive, History, Mail, Scale, Share2, ShieldCheck } from "lucide-react";
 import { Liens } from "@/components/commun";
 import { CarteMaj } from "@/components/maj";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,7 @@ export function PlusPage() {
     <div className="space-y-8">
       <h1>Plus</h1>
       <Liens colonnes items={[
+        { to: "/nouvelles-lois", titre: "Nouvelles lois", detail: "Ce qui a changé depuis juin 2025 et ce qui arrive", icon: Scale },
         { to: "/parcourir", titre: "Parcourir", detail: "Par métier, thème ou catégorie", icon: Compass },
         { to: "/codes", titre: "Codes en PDF", detail: "Code pénal, de la route, de procédure pénale et 75 autres", icon: FileText },
         { to: "/dictionnaire", titre: "Dictionnaire juridique", detail: "Définitions des termes de droit", icon: BookMarked },

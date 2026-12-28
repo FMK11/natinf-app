@@ -19,7 +19,7 @@ export function ChangementsPage() {
   return (
     <div className="space-y-6">
       <h1>Derniers changements</h1>
-      <p className="text-sm text-muted-foreground">Écarts entre la liste publiée le {dateFr(data.publieLe)} et la précédente</p>
+      <p className="text-sm text-muted-foreground">Écarts entre la liste publiée le {dateFr(data.publieLe)} et la précédente. Le contenu des textes est dans <Link className="lien" to="/nouvelles-lois">Nouvelles lois</Link>.</p>
       <Segments label="Type de changement" value={type} onChange={(t) => { setType(t); setN(50); }} options={TYPES.map(([id, l]) => [id, `${l} (${data.changes.filter((c) => c.type === id).length})`] as const)} />
       <ul className="panneau divide-y divide-border overflow-hidden text-sm">
         {items.slice(0, n).map((c) => {
