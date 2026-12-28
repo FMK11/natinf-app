@@ -28,7 +28,7 @@ test("la liste du téléphone suit l'article R. 224-19-1", () => {
 });
 
 test("points lus dans l'article, rien d'inventé", () => {
-  const attendu: Record<number, string> = { 23800: "3 points", 210: "4 points", 202: "6 points", 1247: "6 points", 23761: "6 points", 23762: "9 points", 40248: "6 points", 6093: "3 points", 6092: "Non relevés", 11301: "3 points", 11302: "2 points", 21527: "4 points", 25386: "1 point", 35273: "Selon l'excès", 11325: "3 points", 11326: "1 point", 5707: "6 points", 5708: "Non relevés", 7536: "Non relevés", 21541: "Aucun" };
+  const attendu: Record<number, string> = { 23800: "3 points", 210: "4 points", 202: "6 points", 1247: "6 points", 23761: "6 points", 23762: "9 points", 40248: "6 points", 6093: "3 points", 6092: "Aucun", 11301: "3 points", 11302: "2 points", 21527: "4 points", 25386: "1 point", 35273: "Selon le cas", 11325: "3 points", 11326: "1 point", 5707: "6 points", 5708: "Aucun", 7536: "Aucun", 21541: "Aucun" };
   for (const [n, m] of Object.entries(attendu)) assert.equal(mot(Number(n), "Points"), m, n);
 });
 
@@ -39,7 +39,7 @@ test("un nombre de points annoncé ailleurs ne passe que si l'article le contien
 });
 
 test("immobilisation, fourrière et homicide routier", () => {
-  assert.equal(mot(23800, "Immobilisation"), "Non relevée");
+  assert.equal(mot(23800, "Immobilisation"), "Non prévue");
   assert.equal(mot(35613, "Fourrière"), "Possible");
   for (const n of [1247, 23761, 7536, 21526, 41, 40246, 40248]) assert.equal(mot(n, "Fourrière"), "Avec accord", String(n));
   // Fondement exact de la fourrière : préfet pour les cas du L. 325-1-2 seulement
@@ -64,7 +64,7 @@ test("amende forfaitaire et constat sans interception", () => {
   assert.equal(forfaitaire(fiche(7536), lus(7536))?.article, "C.ROUTE:L221-2");
   assert.equal(forfaitaire(fiche(1247), lus(1247)), undefined);
   const constat = (n: number) => mesures(fiche(n), undefined, { sansInterception: texte("C.ROUTE:R121-6") }).find((m) => m.nom.startsWith("Constat"))?.mot;
-  assert.deepEqual([23800, 7587, 6093, 6092, 24088, 24090].map(constat), ["Possible", "Possible", "Possible", "À vérifier", "À vérifier", "Possible"]);
+  assert.deepEqual([23800, 7587, 6093, 6092, 24088, 24090].map(constat), ["Possible", "Possible", "Possible", "Non", "Non", "Possible"]);
 });
 
 test("les notes ne contredisent pas la loi", () => {

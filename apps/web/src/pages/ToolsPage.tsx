@@ -3,10 +3,12 @@ import { useState, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router-dom";
 import { ARevoir, Article, Cartouche, Etat, Liens, Retour } from "@/components/commun";
 import { Champ } from "@/components/formulaire";
+import { CategoriesVehicules, ControleTechnique } from "@/components/vehicules";
 import { icone } from "@/data/icones";
 import { SOURCES, type Outil } from "@/data/outils";
 import { ACTION, PEINE, calculAlcool, calculVitesse, finGardeAVue, finPrescription, finRecours, plusJours, type Conducteur, type Mesure, type Radar, type Recours } from "@/lib/calculs";
-import { AMENDE_MAX, dateFr, getTextesParCle } from "@/lib/data";
+import { AMENDE_MAX } from "@/lib/amendes";
+import { dateFr, getTextesParCle } from "@/lib/data";
 import { useAsync, useBase } from "@/lib/hooks";
 import { alinea, AVEC_TELEPHONE, codesDe, TELEPHONE } from "@/lib/route";
 
@@ -14,6 +16,8 @@ const OUTILS: Record<Outil, { titre: string; detail: string; ecran: () => ReactN
   vitesse: { titre: "Excès de vitesse", detail: "Marge du radar, code NATINF, points et rétention", ecran: () => <Vitesse /> },
   alcoolemie: { titre: "Alcoolémie", detail: "Marge de l'éthylomètre, seuils et code NATINF", ecran: () => <Alcool /> },
   retention: { titre: "Rétention du permis", detail: "Quand le permis est retenu, par qui, et la suite", ecran: () => <Retention /> },
+  controleTechnique: { titre: "Contrôle technique", detail: "Véhicules concernés, délais, résultat et codes NATINF", ecran: () => <ControleTechnique /> },
+  categories: { titre: "Motos et scooters", detail: "Catégories en photos, avec trois-roues, voiturettes et quads", ecran: () => <CategoriesVehicules /> },
   amendes: { titre: "Amendes", detail: "Montants par classe de contravention", ecran: () => <Amendes /> },
   prescription: { titre: "Prescription", detail: "Dernier jour pour poursuivre ou exécuter la peine", ecran: () => <Prescriptions /> },
   delais: { titre: "Délais de procédure", detail: "Garde à vue, recours, amende forfaitaire, détention", ecran: () => <Delais /> },
@@ -273,7 +277,7 @@ const ACTES: Record<string, { label: string; lignes: [string, string][] }> = {
     ["Préliminaire", "Accord écrit de la main de l'occupant. À défaut, décision écrite et motivée du juge des libertés, pour un crime, un délit puni d'au moins 3 ans ou la recherche de biens confiscables (art. 76)"],
     ["Instruction", "Dans tout lieu utile à la manifestation de la vérité (art. 94). Chez un tiers : en sa présence, ou celle de deux parents, alliés ou témoins (art. 96)"],
     ["Horaires", "Début entre 6 h et 21 h, à peine de nullité, sauf réclamation de l'intérieur ou exception légale (art. 59). En flagrance pour la criminalité organisée, le juge des libertés peut autoriser d'autres heures (art. 706-89)"],
-    ["Lieux protégés", "Avocat, médecin, notaire, presse, juridiction : règles particulières, à vérifier aux articles 56-1 à 56-5 sur Légifrance"],
+    ["Lieux protégés", "Avocat, médecin, notaire, presse, juridiction : règles particulières des articles 56-1 à 56-5"],
   ] },
   vehicule: { label: "Visite d'un véhicule", lignes: [
     ["Crime ou délit flagrant", "Possible s'il existe des raisons plausibles de soupçonner le conducteur ou un passager (art. 78-2-3)"],

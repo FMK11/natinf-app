@@ -1,4 +1,4 @@
-import { CODES, parseRefs, shardOf, SHARDS, type ArticleRef } from "./articles";
+import { CODES, estLoi, parseRefs, shardOf, SHARDS, type ArticleRef } from "./articles";
 import type { Alerte, Ancien, ChangesFile, CodesFile, DicoFile, NatinfFile, Nature, Row, Texte, VeilleFile } from "./types";
 
 export interface Infraction { natinf: number; nature: Nature; classe: number; qualification: string; definition: string; repression: string }
@@ -97,11 +97,11 @@ export const getDictionnaire = () => json<DicoFile>("dictionnaire.json");
 
 export interface ArticleTexte extends ArticleRef { texte?: Texte; url: string }
 const lienArticle = (a: ArticleRef, t?: Texte) =>
-  t?.id ? `https://www.legifrance.gouv.fr/codes/article_lc/${t.id}`
+  t?.id ? `https://www.legifrance.gouv.fr/${a.code ? "codes" : "loda"}/article_lc/${t.id}`
     : `https://www.legifrance.gouv.fr/search/all?tab_selection=all&searchField=ALL&query=${encodeURIComponent(`${a.codeName} article ${a.numero}`)}`;
 
 async function getTexte(a: ArticleRef): Promise<ArticleTexte> {
-  if (!a.code) return { ...a, url: lienArticle(a) };
+  if (!a.code && !estLoi(a.key)) return { ...a, url: lienArticle(a) };
   const shard = await json<Record<string, Texte>>(`textes/${shardOf(a.key)}.json`).catch(() => ({}) as Record<string, Texte>);
   return { ...a, texte: shard[a.key], url: lienArticle(a, shard[a.key]) };
 }
@@ -111,14 +111,14 @@ export const getTextes = (raw: string) => Promise.all(parseRefs(raw).map(getText
 export type ArticleAu = ArticleTexte & { ancien?: boolean };
 export async function getTextesAu(raw: string, jour: string): Promise<ArticleAu[]> {
   return Promise.all((await getTextes(raw)).map(async (a): Promise<ArticleAu> => {
-    if (!a.code || (a.texte && a.texte.debut <= jour)) return a;
+    if ((!a.code && !estLoi(a.key)) || (a.texte && a.texte.debut <= jour)) return a;
     const passe = (await json<Record<string, Ancien[]>>(`textes-anciens/${shardOf(a.key)}.json`))[a.key]?.find((v) => v.debut <= jour && jour < v.fin);
-    return passe ? { ...a, texte: passe, ancien: true, url: `https://www.legifrance.gouv.fr/codes/article_lc/${passe.id}` }
+    return passe ? { ...a, texte: passe, ancien: true, url: `https://www.legifrance.gouv.fr/${a.code ? "codes" : "loda"}/article_lc/${passe.id}` }
       : { ...a, texte: undefined, ancien: true, url: a.texte ? `${a.url}/${jour}` : a.url };
   }));
 }
 
-const ARRETES_NOMS: Record<string, string> = { "ARRETE-RADARS": "Arrêté du 4 juin 2009, cinémomètres", "ARRETE-ETHYLOMETRES": "Arrêté du 8 juillet 2003, éthylomètres" };
+const ARRETES_NOMS: Record<string, string> = { "ARRETE-RADARS": "Arrêté du 4 juin 2009, cinémomètres", "ARRETE-ETHYLOMETRES": "Arrêté du 8 juillet 2003, éthylomètres", "ARRETE-CT-LEGERS": "Arrêté du 18 juin 1991, contrôle technique", "ARRETE-CT-L": "Arrêté du 23 octobre 2023, contrôle technique" };
 /** Textes d'après leur clé, ex. « C.ROUTE:L413-1 ». */
 export const getTextesParCle = (cles: readonly string[]) => Promise.all(cles.map((key) => {
   const [code, numero] = key.split(":");
@@ -146,9 +146,6 @@ export const sigle = (n: Nature, classe: number) => n === "contravention" ? `C${
 
 export const libelleNature = (n: Nature, classe: number) =>
   n === "contravention" ? !classe ? "Contravention" : `Contravention ${classe}${classe === 1 ? "re" : "e"} classe` : n === "delit" ? "Délit" : n === "crime" ? "Crime" : "Autre";
-
-/** Art. 131-13 du code pénal, surveillé par la veille. */
-export const AMENDE_MAX: Record<number, number> = { 1: 38, 2: 150, 3: 450, 4: 750, 5: 1500 };
 
 /** Une date seule est lue en UTC, sinon elle recule d'un jour aux Antilles et en Guyane. */
 export const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", ...(iso.length === 10 ? { timeZone: "UTC" } : {}) }).replace(/^1 /, "1er ");

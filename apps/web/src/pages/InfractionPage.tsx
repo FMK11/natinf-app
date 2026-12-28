@@ -6,13 +6,14 @@ import { ChefDePrevention, useCirconstances } from "@/components/prevention";
 import { MaNote } from "@/pages/CarnetPages";
 import { Button } from "@/components/ui/button";
 import { compterConsultation } from "@/lib/compte";
-import { AMENDE_MAX, dateFr, getChangements, getTextes, getTextesAu, getTextesParCle, libelleNature, type Base, type Infraction } from "@/lib/data";
+import { amendeContravention } from "@/lib/amendes";
+import { dateFr, getChangements, getTextes, getTextesAu, getTextesParCle, libelleNature, type Base, type Infraction } from "@/lib/data";
 import { enregistrer, jourLocal, lister, nouveauDossier, nouvelleFiche, type Dossier } from "@/lib/carnet";
 import { statut } from "@/lib/journee";
 import { exporter } from "@/lib/exports";
 import { useAsync, useBase } from "@/lib/hooks";
 import { getUserLists, toggleInList } from "@/lib/lists";
-import { mesures, regles, type Statut } from "@/lib/mesures";
+import { mesures, personneMorale, regles, type Statut } from "@/lib/mesures";
 import { controles, forfaitaire, noteSure, type Controle } from "@/lib/route";
 import { copierListe, getRedaction, type Redaction } from "@/lib/natinfo";
 import { REGLES_GENERALES } from "@/lib/peines";
@@ -167,16 +168,17 @@ const Chiffre = ({ valeur, nom }: { valeur: string; nom: string }) => <span clas
 /** Peine en gros : classe de la contravention, ou phrase unique relevée dans l'article officiel. Sinon, renvoi au texte. */
 function Sanction({ d, releve }: { d: Infraction; releve: ReturnType<typeof usePeine> }) {
   const bloc = "space-y-3 border-t border-border pt-5", note = "max-w-[70ch] text-sm leading-relaxed text-muted-foreground";
-  if (d.nature === "contravention" && AMENDE_MAX[d.classe]) return (
-    <div className={bloc}><Chiffre valeur={`${AMENDE_MAX[d.classe].toLocaleString("fr-FR")}\u00a0€`} nom="d'amende au maximum" /><p className={note}>Personne physique, article 131-13 du code pénal, sauf texte particulier</p></div>
-  );
+  if (d.nature === "contravention") {
+    const { max, regle } = amendeContravention(d);
+    return <div className={bloc}>{max && <Chiffre valeur={`${max.toLocaleString("fr-FR")}\u00a0€`} nom="d'amende au maximum" />}<p className={note}>{regle}</p></div>;
+  }
   if (d.nature !== "delit" && d.nature !== "crime") return null;
   if (releve === undefined) return <div className={`${bloc} h-32`} />;
   if (!releve) return <div className={bloc}><p className={note}>Peine à lire dans l'article : elle dépend des circonstances ou de plusieurs textes.</p></div>;
   const { peine: p, source } = releve;
   return (
     <div className={bloc}>
-      <p className="flex flex-wrap gap-x-8 gap-y-2">{p.duree && <Chiffre valeur={p.duree} nom={p.prison!.replace(/^.*?(d'emp|de r|de d)/, "$1").replace(/ à perpétuité/, "")} />}{p.amende && <Chiffre valeur={p.amende} nom="d'amende" />}</p>
+      <p className="flex flex-wrap gap-x-8 gap-y-2">{p.duree && <Chiffre valeur={p.duree} nom={p.prison!.replace(/^.*?(d'emp|de p|de r|de d)/, "$1").replace(/ à perpétuité/, "")} />}{p.amende && <Chiffre valeur={p.amende} nom="d'amende" />}</p>
       <p className={note}>Relevée dans <button type="button" className="lien -my-2 inline py-2" onClick={() => ouvrirArticle(p.cle)}>l'article {source?.numero}</button>, {source?.codeName.toLowerCase()} : « {p.phrase.length > 260 ? `… ${p.phrase.slice(p.phrase.search(/\S+ puni|\S+ passible/i))}` : p.phrase} »</p>
     </div>
   );
@@ -218,7 +220,7 @@ function SourceOfficielle({ d, base, jour, cle, children }: { d: Infraction; bas
 }
 
 const TEINTES: Record<Statut, string> = { oui: "c14", possible: "c14", verifier: "c5", non: "abroge" };
-const refArticle = (cle: string) => cle.replace("C.P.P:", "art. ").replace("C.ROUTE:", "art. ").replace("C.PENAL:", "art. ").replace(/([LRD])(\d)/, "$1. $2") + (cle.startsWith("C.ROUTE") ? " code de la route" : cle.startsWith("C.PENAL") ? " code pénal" : " CPP");
+const refArticle = (cle: string) => cle.replace("C.P.P:", "art. ").replace("C.ROUTE:", "art. ").replace("C.PENAL:", "art. ").replace("C.ELECTORAL:", "art. ").replace("C.ENVIR:", "art. ").replace("LOI DU 29/07/1881:", "art. ").replace(/([LRD])(\d)/, "$1. $2") + (cle.startsWith("C.ROUTE") ? " code de la route" : cle.startsWith("C.PENAL") ? " code pénal" : cle.startsWith("C.ELECTORAL") ? " code électoral" : cle.startsWith("C.ENVIR") ? " code de l'environnement" : cle.startsWith("LOI") ? " loi de 1881" : " CPP");
 const Ligne = ({ nom, detail, article, children }: { nom: string; detail: ReactNode; article?: string; children?: ReactNode }) => (
   <li className="grid gap-x-4 gap-y-1.5 px-5 py-3.5 sm:grid-cols-[12rem_7rem_1fr] sm:items-baseline sm:px-6">
     <span className="font-semibold">{nom}</span><span>{children}</span>
@@ -233,14 +235,14 @@ const Officiel = ({ c }: { c: Controle }) => (
 
 /** Ce que l'infraction permet : couleur et mot, avec l'article qui le fonde. */
 function Mesures({ d, base, peine, r }: { d: Infraction; base: Base; peine: ReturnType<typeof usePeine>; r?: Redaction }) {
-  const textes = useAsync(() => getTextesParCle(["C.P.P:706-55", "C.ROUTE:R121-6", "C.ROUTE:L232-3"]), []).data;
+  const textes = useAsync(() => getTextesParCle(["C.P.P:706-55", "C.ROUTE:R121-6", "C.ROUTE:L232-3", "C.P.P:706-73"]), []).data;
   const cites = useAsync(() => getTextes(`${d.definition} ${d.repression}`), [d.natinf]).data;
   if (d.nature === "autre" || peine === undefined || !textes || !cites) return null;
   const points = Number(r?.controles.find(([nom]) => /points/i.test(nom))?.[1]) || undefined;
   const lus = [...cites, textes[2]].map((a) => ({ key: a.key, texte: a.texte?.texte ?? "" })), route = controles(d, lus, points), afd = forfaitaire(d, lus);
   const notes = [r?.observations, r?.mesures].map((t) => noteSure(t ?? "")).filter(Boolean);
-  const liste = mesures(d, peine?.peine, { adn: textes[0]?.texte?.texte, sansInterception: textes[1]?.texte?.texte });
-  const refus = d.nature === "delit" || d.nature === "crime" ? ([[25639, "Refus des relevés signalétiques", "Empreintes et photographies"], [23955, "Refus du prélèvement externe", "Comparaison avec les traces relevées"]] as const).filter(([n]) => base.get(n)) : [];
+  const liste = mesures(d, peine?.peine, { adn: textes[0]?.texte?.texte, sansInterception: textes[1]?.texte?.texte, organisee: textes[3]?.texte?.texte, repression: lus });
+  const refus = (d.nature === "delit" || d.nature === "crime") && !personneMorale(d) ? ([[25639, "Refus des relevés signalétiques", "Empreintes et photographies"], [23955, "Refus du prélèvement externe", "Comparaison avec les traces relevées"]] as const).filter(([n]) => base.get(n)) : [];
   return (
     <section className="space-y-4">
       <h2>Mesures possibles</h2>
@@ -270,7 +272,7 @@ function Mesures({ d, base, peine, r }: { d: Infraction; base: Base; peine: Retu
         </div>
       )}
       {notes.length > 0 && (
-        <Repli titre="Notes pratiques" note="À confirmer dans les textes">
+        <Repli titre="Notes pratiques" note="Conseils sans article de loi">
           {notes.map((t) => <p key={t} className="max-w-[80ch] whitespace-pre-line px-5 py-4 text-sm leading-relaxed sm:px-6 [&+p]:border-t [&+p]:border-border">{t}</p>)}
         </Repli>
       )}

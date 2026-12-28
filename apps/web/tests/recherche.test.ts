@@ -44,7 +44,7 @@ test("mesures selon la nature et la peine", () => {
   const t = { adn: texte("C.P.P:706-55"), sansInterception: texte("C.ROUTE:R121-6") };
   const mot = (n: number, nom: string, duree?: string) => mesures(fiche(n), duree ? { duree, cle: "", phrase: "" } : undefined, t).find((m) => m.nom.startsWith(nom))?.mot;
   assert.equal(mot(42, "Garde à vue", "3 ans"), "Possible");
-  assert.equal(mot(42, "Garde à vue"), "À vérifier");
+  assert.equal(mot(42, "Garde à vue"), "Selon le cas"); // sans le texte de la peine
   assert.equal(mot(210, "Garde à vue"), "Non");
   assert.equal(mot(7151, "ADN", "3 ans"), "Possible");
   assert.equal(mot(23800, "Constat sans"), "Possible");

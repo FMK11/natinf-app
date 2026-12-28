@@ -84,14 +84,14 @@ function points(d: Fiche, t: Texte[], annonce?: number): Controle {
   const v = t.find((a) => a.key === "C.ROUTE:R413-14");
   if (v && /EXCES DE VITESSE|VITESSE/.test(d.qualification)) {
     const mini = Number(/D'AU MOINS (\d+) ?KM/.exec(d.qualification)?.[1] ?? -1);
-    if (mini < 0) return { nom, statut: "verifier", mot: "Selon l'excès", detail: "Aucun retrait sous 5 km/h, 1 point de 5 à moins de 20 km/h", article: v.key };
+    if (mini < 0) return { nom, statut: "verifier", mot: "Selon le cas", detail: "Aucun retrait sous 5 km/h, 1 point de 5 à moins de 20 km/h", article: v.key };
     const p = phrases(v.texte).find((s) => new RegExp(`compris entre ${mini} km/h`).test(s)), n = p ? pointsDe(p) : null;
     if (p && n) return { nom, statut: "oui", mot: mot(n), detail: "", citation: p, article: v.key };
   }
   const def = new Set(routiers(d.definition)), toutes = t.flatMap((a) => { const l = phrases(a.texte); return l.flatMap((s, i) => (/plein droit/i.test(s) && /réduction/i.test(s) && /point/i.test(s) && pointsDe(s) ? [{ s, n: pointsDe(s)!, a, avant: l.slice(0, i).join(" ") }] : [])); });
   // L'article qui définit l'infraction passe avant ceux qui ne donnent que des peines complémentaires
   const propres = toutes.filter((x) => def.has(x.a.key)), trouvees = propres.length ? propres : toutes;
-  if (!trouvees.length) return { nom, statut: "non", mot: "Non relevés", detail: "Aucune mention dans les articles cités" };
+  if (!trouvees.length) return { nom, statut: "non", mot: "Aucun", detail: "Les articles cités n'en prévoient pas" };
   const sure = (x: (typeof trouvees)[number]): boolean | null => { // null : la phrase écarte cette infraction
     if (d.nature === "delit") return /phrase du I/i.test(x.s) ? /ETAT ALCOOLIQUE|IVRESSE/.test(d.qualification) === /seconde phrase/i.test(x.s) || null
       : /suspension ou de rétention/.test(x.s) ? /SUSPENSION|RETENTION/.test(d.qualification) || null
@@ -110,7 +110,7 @@ function points(d: Fiche, t: Texte[], annonce?: number): Controle {
   const juges = trouvees.map((x) => ({ x, ok: sure(x) })), bons = juges.filter((j) => j.ok), douteux = juges.filter((j) => j.ok === false);
   const rendre = ({ s, a }: (typeof trouvees)[number], n: number): Controle => ({ nom, statut: "oui", mot: mot(n), detail: "", citation: s, article: a.key });
   if (bons.length && new Set(bons.map((j) => j.x.n)).size === 1) return rendre(bons[0].x, bons[0].x.n);
-  if (!bons.length && !douteux.length) return { nom, statut: "non", mot: "Non relevés", detail: "L'article en prévoit pour une autre infraction que celle-ci", article: trouvees[0].a.key };
+  if (!bons.length && !douteux.length) return { nom, statut: "non", mot: "Aucun", detail: "L'article en prévoit pour une autre infraction que celle-ci", article: trouvees[0].a.key };
   // Le nombre annoncé ailleurs n'est repris que si l'article le contient
   const y = annonce ? trouvees.find((z) => z.n === annonce) : undefined;
   if (y) return rendre(y, annonce!);
@@ -142,7 +142,7 @@ function prescrite(nom: string, re: RegExp, t: Texte[], conf: Texte | undefined,
   // L. 325-1-1 : la confiscation encourue ouvre l'immobilisation et la fourrière, sur autorisation
   if (cas) return { nom, statut: "possible", mot: "Avec accord", detail: `Sur autorisation préalable du préfet (I, ${cas})${conf ? ", ou du procureur de la République si la confiscation du véhicule est encourue (L. 325-1-1)" : ""}`, article: "C.ROUTE:L325-1-2" };
   if (conf && d.nature !== "autre") return { nom, statut: "possible", mot: "Avec accord", detail: "Confiscation du véhicule encourue : sur autorisation préalable du procureur de la République, donnée par tout moyen", article: "C.ROUTE:L325-1-1" };
-  return { nom, statut: "non", mot: "Non relevée", detail: "Aucune mention dans les articles cités" };
+  return { nom, statut: "non", mot: "Non prévue", detail: "Les articles cités n'en prévoient pas" };
 }
 
 /** Homicide routier et blessures routières : réprimés par le code pénal, mais le conducteur relève du code de la route. */
@@ -218,7 +218,7 @@ export function forfaitaire(d: Fiche, textes: Texte[]): Controle | undefined {
   for (const a of textes) {
     const l = rep.has(a.key) ? phrases(a.texte) : [], s = l.find((p) => /action publique/i.test(p) && /éteinte/i.test(p) && /amende forfaitaire/i.test(p));
     if (!s) continue;
-    if (/RECIDIVE/.test(d.qualification) && !/y compris en cas de récidive/i.test(s)) return { nom, statut: "verifier", mot: "À vérifier", detail: "La phrase ne parle pas de la récidive", citation: s, article: a.key };
+    if (/RECIDIVE/.test(d.qualification) && !/y compris en cas de récidive/i.test(s)) return { nom, statut: "non", mot: "Non", detail: "Exclue en récidive, sauf si la loi en dispose autrement", article: "C.P.P:495-17" };
     return { nom, statut: "possible", mot: (a.texte.match(/\bpuni/gi)?.length ?? 0) > 1 || CONDITION.test(s) ? "Selon le cas" : "Possible", detail: "", citation: s, article: a.key };
   }
 }

@@ -53,7 +53,7 @@ function Tableau({ x, y, base }: { x: Infraction; y: Infraction; base: Base }) {
   if (!data) return <Etat {...etat} />;
   const [p, q] = data, noms = [...new Set([...p.mesures, ...q.mesures].map((m) => m.nom))];
   const plaque = (i: Infraction) => <span className="block space-y-2"><Cartouche n={i.natinf} nature={i.nature} classe={i.classe} /><span className="block font-medium">{libelleNature(i.nature, i.classe)}</span></span>;
-  const mesure = (r: typeof p, nom: string) => { const m = r.mesures.find((z) => z.nom === nom); return <span className="etiquette" data-teinte={m ? "c14" : "abroge"}>{m ? m.mot : "Non relevé"}</span>; };
+  const mesure = (r: typeof p, nom: string) => { const m = r.mesures.find((z) => z.nom === nom); return <span className="etiquette" data-teinte={m ? "c14" : "abroge"}>{m ? m.mot : "Non"}</span>; };
   return (
     <section className="space-y-3">
       <p className="text-sm text-muted-foreground">En couleur ou en gras : ce que l'autre n'a pas</p>

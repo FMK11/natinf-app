@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { telecharger, telechargerTout } from "./telecharger.ts";
 import { createGunzip } from "node:zlib";
 import { Readable } from "node:stream";
-import { CODES, normNum, parseRefs, shardOf, SHARDS } from "../src/lib/articles.ts";
+import { CODES, estLoi, normNum, parseRefs, sigleTexte, shardOf, SHARDS } from "../src/lib/articles.ts";
 import type { Ancien, NatinfFile, Texte } from "../src/lib/types.ts";
 import { ARRETES, ARTICLES_OUTILS } from "../src/data/outils.ts";
 
@@ -19,7 +19,8 @@ const ANS = 10;
 
 const natinf = JSON.parse(readFileSync(new URL("../public/data/natinf.json", import.meta.url), "utf8")) as NatinfFile;
 const wanted = new Set<string>(ARTICLES_OUTILS);
-for (const r of natinf.rows) for (const a of [...parseRefs(r[4]), ...parseRefs(r[5])]) if (a.code) wanted.add(a.key);
+for (const r of natinf.rows) for (const a of [...parseRefs(r[4]), ...parseRefs(r[5])]) if (a.code || estLoi(a.key)) wanted.add(a.key);
+const lois = new Set([...wanted].filter(estLoi).map((k) => k.split(":")[0]));
 
 const byTitle = new Map(Object.entries(CODES).map(([k, v]) => [v.toLowerCase(), k]));
 const store = new Map<string, Texte>();
@@ -44,7 +45,8 @@ function toText(xml: string): string {
 function onArticle(xml: string) {
   const arrete = Object.entries(ARRETES).find(([id]) => xml.includes(`cid="${id}"`))?.[1];
   const title = decode(xml.match(/<TITRE_TXT[^>]*>([^<]*)</)?.[1] ?? "").replace(/\.$/, "").trim().toLowerCase();
-  const code = arrete ?? byTitle.get(title);
+  const loi = arrete || byTitle.has(title) ? null : sigleTexte(title);
+  const code = arrete ?? byTitle.get(title) ?? (loi && lois.has(loi) ? loi : null);
   if (!code) return;
   seenTitles.add(title);
   const key = `${code}:${normNum(tag(xml, "NUM"))}`;
@@ -94,7 +96,7 @@ async function readArchive(name: string) {
       const size = parseInt(str(124, 136).trim() || "0", 8), type = String.fromCharCode(h[156]);
       const path = longName || (str(345, 500) ? `${str(345, 500)}/${str(0, 100)}` : str(0, 100));
       if (type !== "L") longName = "";
-      const suivi = /\/code_en_vigueur\//.test(path) || Object.keys(ARRETES).some((id) => path.includes(id));
+      const suivi = /\/(?:code|TNC)_en_vigueur\//.test(path) || Object.keys(ARRETES).some((id) => path.includes(id));
       const keep = type === "L" ? "name" : suivi && /\/article\/.*LEGIARTI\d+\.xml$/.test(path) ? "article" : null;
       cur = { keep, size, left: Math.ceil(size / 512) * 512, parts: [] };
     }
