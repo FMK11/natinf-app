@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { HashRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { BookOpen, Calculator, CircleUserRound, Inbox, LayoutGrid, List, Moon, Search, Sun, WifiOff } from "lucide-react";
+import { BookOpen, Calculator, CircleUserRound, Download, Inbox, LayoutGrid, List, Moon, Search, Sun, WifiOff } from "lucide-react";
+import { BandeauMaj } from "@/components/maj";
 import { Dialogue } from "@/components/dialogue";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { COMPTES_ACTIFS } from "@/lib/compte";
 import { useEnLigne } from "@/lib/hooks";
+import { installer, useInstallable } from "@/lib/installation";
 import { SessionProvider, useSession } from "@/lib/session";
 import { SearchPage } from "@/pages/SearchPage";
 import { InfractionPage } from "@/pages/InfractionPage";
@@ -17,6 +19,7 @@ import { PlusPage } from "@/pages/PlusPage";
 import { ContactPage } from "@/pages/ContactPage";
 import { ConfidentialitePage } from "@/pages/ConfidentialitePage";
 import { SourcesPage } from "@/pages/SourcesPage";
+import { CodesPage, DictionnairePage } from "@/pages/DocumentsPages";
 import { ChangementsPage } from "@/pages/ChangementsPage";
 import { StatsPage } from "@/pages/StatsPage";
 import { AccountPage } from "@/pages/AccountPage";
@@ -47,14 +50,23 @@ function Navigation() {
   );
 }
 
+/** Dans l'en-tête tant que l'app n'est pas installée. */
+function BoutonInstaller() {
+  const { data: s } = useSession();
+  if (!useInstallable()) return null;
+  // Un administrateur a une icône de plus : sur téléphone, le bouton se réduit à son icône pour tenir dans l'en-tête
+  if (s?.admin) return <Button size="sm" className="max-sm:size-10 max-sm:px-0" onClick={installer} aria-label="Installer l'application"><Download className="size-4" /><span className="max-sm:hidden">Installer</span></Button>;
+  return <Button size="sm" className="max-[430px]:px-3" onClick={installer}><Download className="size-4 max-[430px]:hidden" />Installer</Button>;
+}
+
 /** Toujours visible : inviter à se connecter, ou montrer qui est connecté. */
 function BoutonCompte() {
   const { data: s, loading } = useSession();
   if (!COMPTES_ACTIFS || (loading && s === undefined)) return null;
   if (!s) return (
     <>
-      <Button size="sm" variant="outline" className="hidden lg:inline-flex" asChild><Link to="/compte?creer=1">Créer un compte</Link></Button>
-      <Button size="sm" variant="or" asChild><Link to="/compte"><CircleUserRound className="size-4 max-[359px]:hidden" />Connexion</Link></Button>
+      <Button size="sm" variant="ghost" className="hidden xl:inline-flex" asChild><Link to="/compte?creer=1">Créer un compte</Link></Button>
+      <Button size="sm" variant="outline" className="max-sm:size-10 max-sm:border-transparent max-sm:bg-transparent max-sm:px-0" asChild><Link to="/compte" aria-label="Connexion"><CircleUserRound className="size-5 sm:size-4" strokeWidth={1.75} /><span className="max-sm:hidden">Connexion</span></Link></Button>
     </>
   );
   const nom = s.profil?.pseudo ?? s.user.email ?? "Compte";
@@ -63,7 +75,7 @@ function BoutonCompte() {
       {s.admin && (
         <Link to="/admin" aria-label={s.aTraiter ? `Administration, ${s.aTraiter} message${s.aTraiter > 1 ? "s" : ""} à traiter` : "Administration"} className="relative grid size-10 place-items-center rounded-full hover:bg-foreground/8">
           <Inbox className="size-5" strokeWidth={1.75} />
-          {s.aTraiter > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-(--crime) px-1 text-xs font-semibold tabular-nums text-(--crime-texte)">{s.aTraiter}</span>}
+          {s.aTraiter > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-(--crime) px-1 text-xs font-semibold tabular-nums text-background">{s.aTraiter}</span>}
         </Link>
       )}
       <Link to="/compte" aria-label={`Connecté : ${nom}. Ouvrir mon compte`} className="flex h-10 items-center gap-2 rounded-full pl-1 pr-1 hover:bg-foreground/8 sm:pr-3">
@@ -83,25 +95,22 @@ function Rubrique({ children }: { children: ReactNode }) {
   return <main key={pathname.split("/")[1]} className="flex-1 pt-6 motion-safe:animate-entree sm:pt-10">{children}</main>;
 }
 
-/** Verre foncé sur l'accueil, dont le haut est sombre ; clair ailleurs en thème clair. */
-function Barre({ children }: { children: ReactNode }) {
-  const accueil = useLocation().pathname === "/";
-  return <header className={`no-print sticky top-0 z-10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-foreground ${accueil ? "dark" : ""}`}>{children}</header>;
-}
-
 export default function App() {
-  const [dark, setDark] = useState(() => (localStorage.getItem("natinf-theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark");
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
   const enLigne = useEnLigne();
-  useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    document.querySelector('meta[name="theme-color"]')!.setAttribute("content", dark ? "#070B14" : "#E2E8F0");
+  }, [dark]);
   const basculer = () => { localStorage.setItem("natinf-theme", dark ? "light" : "dark"); setDark(!dark); };
 
   return (
     <HashRouter>
       <SessionProvider>
-        <Barre>
+        <header className="no-print sticky top-0 z-10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div className="verre relative mx-auto flex h-16 max-w-[73rem] items-center justify-between gap-3 rounded-full pl-3 pr-3 sm:pl-4">
             <div className="flex items-center gap-6">
-              <Link to="/" aria-label="NAT-INF, accueil" className="flex items-center gap-2 whitespace-nowrap font-titre text-lg font-semibold min-[360px]:gap-2.5 min-[360px]:text-xl"><Logo className="size-9 min-[360px]:size-10" />NAT-INF</Link>
+              <Link to="/" aria-label="NAT-INF, accueil" className="flex items-center gap-2 whitespace-nowrap font-titre text-lg font-semibold min-[400px]:gap-2.5 min-[400px]:text-xl"><Logo className="size-9 min-[400px]:size-10" />NAT-INF</Link>
               <Navigation />
             </div>
             <div className="flex items-center gap-1 sm:gap-2">
@@ -110,9 +119,11 @@ export default function App() {
                 {dark ? <Sun className="size-5" strokeWidth={1.75} /> : <Moon className="size-5" strokeWidth={1.75} />}
               </Button>
               <BoutonCompte />
+              <BoutonInstaller />
             </div>
           </div>
-        </Barre>
+          <BandeauMaj />
+        </header>
         <div className="mx-auto flex min-h-[calc(100dvh-4.75rem)] max-w-6xl flex-col px-4 sm:px-6">
           <Contenu />
           <footer className="no-print mt-16 flex flex-col gap-3 border-t border-border pt-6 pb-32 text-sm text-muted-foreground md:flex-row md:justify-between md:pb-8">
@@ -135,6 +146,8 @@ const Contenu = () => (
       <Route path="/mementos/:id?" element={<MementosPage />} />
       <Route path="/outils/:outil?" element={<ToolsPage />} />
       <Route path="/listes/:id?" element={<ListsPage />} />
+      <Route path="/codes" element={<CodesPage />} />
+      <Route path="/dictionnaire" element={<DictionnairePage />} />
       <Route path="/plus" element={<PlusPage />} />
       <Route path="/sources" element={<SourcesPage />} />
       <Route path="/changements" element={<ChangementsPage />} />

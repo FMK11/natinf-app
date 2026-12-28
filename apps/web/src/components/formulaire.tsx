@@ -38,7 +38,7 @@ export function Segments<T extends string>({ label, value, onChange, options, cl
   }, [value, options.length]);
   return (
     <div ref={boite} role="group" aria-label={label} className={`relative isolate flex overflow-x-auto rounded-full border border-border bg-muted p-1 ${className}`}>
-      {p && <span aria-hidden="true" className="absolute inset-y-1 left-0 -z-10 rounded-full bg-card shadow-[inset_0_1px_0_var(--verre-clair),0_2px_8px_-2px_var(--verre-ombre)] transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ width: p.l, transform: `translateX(${p.x}px)` }} />}
+      {p && <span aria-hidden="true" className="absolute inset-y-1 left-0 -z-10 rounded-full bg-card shadow-[inset_0_1px_0_var(--verre-reflet),0_1px_3px_rgb(0_0_0/0.18)] transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ width: p.l, transform: `translateX(${p.x}px)` }} />}
       {options.map(([v, l]) => (
         <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
           className="h-10 flex-1 whitespace-nowrap rounded-full px-2 text-[0.8125rem] font-medium tabular-nums text-muted-foreground hover:text-foreground aria-pressed:text-foreground focus-visible:-outline-offset-2 sm:px-3 sm:text-sm">{l}</button>

@@ -17,19 +17,19 @@ export function ContactPage() {
   const [longueur, setLongueur] = useState(0);
   if (!COMPTES_ACTIFS) return <div className="space-y-3"><h1>Contact</h1><p className="max-w-prose leading-relaxed">Le formulaire n'est pas encore ouvert sur cette version.</p></div>;
   return (
-    <div className="dark scene text-foreground grid gap-8 rounded-[2rem] p-5 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14 lg:p-14">
-      <div className="space-y-8 text-white">
+    <div className="grid gap-8 py-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14 lg:py-10">
+      <div className="space-y-8">
         <div className="space-y-4">
           <h1 className="text-4xl sm:text-5xl">Écrivez-nous</h1>
-          <p className="max-w-[42ch] text-lg leading-relaxed text-white/80">Une question, une erreur sur une fiche ou une demande sur vos données</p>
+          <p className="max-w-[42ch] text-lg leading-relaxed text-muted-foreground">Une question, une erreur sur une fiche ou une demande sur vos données</p>
         </div>
         <ul className="hidden space-y-5 sm:block">
           {REPERES.map(([Icon, titre, detail]) => (
-            <li key={titre} className="flex gap-4"><Icon className="mt-0.5 size-5 shrink-0 text-or" strokeWidth={1.75} /><p><strong className="block font-semibold">{titre}</strong><span className="text-white/75">{detail}</span></p></li>
+            <li key={titre} className="flex gap-4"><Icon className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={1.75} /><p><strong className="block font-semibold">{titre}</strong><span className="text-muted-foreground">{detail}</span></p></li>
           ))}
         </ul>
       </div>
-      <div className="verre relative self-center rounded-[1.75rem] p-5 sm:p-8">
+      <div className="panneau self-center p-5 sm:p-8">
         {envoye ? (
           <div role="status" className="space-y-5 py-6 text-center motion-safe:animate-apparition">
             <CircleCheck className="mx-auto size-12 text-ok" strokeWidth={1.5} />

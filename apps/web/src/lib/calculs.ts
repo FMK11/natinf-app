@@ -38,7 +38,9 @@ export function calculVitesse(mesuree: number, limite: number, radar: Radar): Re
 }
 
 export type Mesure = "air" | "sang";
-export type Conducteur = "general" | "probatoire" | "transport" | "ead";
+export type Conducteur = "general" | "probatoire" | "eleve" | "accompagnateur" | "transport" | "ead";
+/** R234-1 : seuil commun de 0,25 mg/L pour ces conducteurs, 0,10 mg/L pour les autres. */
+const SEUIL_COMMUN: Conducteur[] = ["general", "accompagnateur"];
 export interface ResultatAlcool { retenu: number; natinf: number | null; delit: boolean; points: number; retention: boolean; /** Seuil de l'infraction pour ce conducteur, puis seuil du délit, dans l'unité de la mesure */ seuil: number; seuilDelit: number }
 
 /**
@@ -50,8 +52,8 @@ export function calculAlcool(valeur: number, mesure: Mesure, conducteur: Conduct
   const marge = mesure === "sang" || margeDeduite ? 0 : u < 400_000 ? 32_000 : u <= 2_000_000 ? (u * 8) / 100 : (u * 30) / 100;
   const net = Math.max(0, u - marge);
   const [delit, seuil] = mesure === "air"
-    ? [400_000, conducteur === "general" ? 250_000 : 100_000]
-    : [800_000, conducteur === "general" ? 500_000 : 200_000];
+    ? [400_000, SEUIL_COMMUN.includes(conducteur) ? 250_000 : 100_000]
+    : [800_000, SEUIL_COMMUN.includes(conducteur) ? 500_000 : 200_000];
   const retenu = Math.floor(net / 1000) / 1000, seuils = { seuil: seuil / 1e6, seuilDelit: delit / 1e6 };
   if (net >= delit) return { retenu, natinf: A.delit, delit: true, points: 6, retention: true, ...seuils };
   if (net >= seuil) return { retenu, natinf: A[conducteur], delit: false, points: 6, retention: false, ...seuils };
@@ -112,8 +114,8 @@ export interface Prescription { id: string; label: string; ans: number | null; m
 export const ACTION: Prescription[] = [
   { id: "contravention", label: "Contravention", ans: 1, article: "C.P.P:9" },
   { id: "delit", label: "Délit, cas général", ans: 6, article: "C.P.P:8" },
-  { id: "delit20", label: "Délit : trafic de stupéfiants, terrorisme, guerre", ans: 20, article: "C.P.P:8" },
-  { id: "delitMineur10", label: "Délit de l'article 706-47 du CPP sur mineur", ans: 10, majorite: true, article: "C.P.P:8" },
+  { id: "delit20", label: "Délit : trafic de stupéfiants puni de 10 ans, terrorisme, guerre", ans: 20, article: "C.P.P:8" },
+  { id: "delitMineur10", label: "Délit de l'article 706-47 du CPP, 223-15-2 ou 223-15-3 du code pénal sur mineur", ans: 10, majorite: true, article: "C.P.P:8" },
   { id: "delitMineur20", label: "Délit des articles 222-12, 222-29-1 ou 227-26 du code pénal sur mineur", ans: 20, majorite: true, article: "C.P.P:8" },
   { id: "crime", label: "Crime, cas général", ans: 20, article: "C.P.P:7" },
   { id: "crime30", label: "Crime : trafic de stupéfiants, terrorisme, guerre, clonage, disparition forcée", ans: 30, article: "C.P.P:7" },
@@ -124,7 +126,7 @@ export const ACTION: Prescription[] = [
 export const PEINE: Prescription[] = [
   { id: "contravention", label: "Contravention", ans: 3, article: "C.PENAL:133-4" },
   { id: "delit", label: "Délit, cas général", ans: 6, article: "C.PENAL:133-3" },
-  { id: "delit20", label: "Délit : trafic de stupéfiants, terrorisme, guerre", ans: 20, article: "C.PENAL:133-3" },
+  { id: "delit20", label: "Délit : trafic de stupéfiants puni de 10 ans, terrorisme, guerre", ans: 20, article: "C.PENAL:133-3" },
   { id: "crime", label: "Crime, cas général", ans: 20, article: "C.PENAL:133-2" },
   { id: "crime30", label: "Crime : trafic de stupéfiants, terrorisme, guerre, clonage, disparition forcée", ans: 30, article: "C.PENAL:133-2" },
   { id: "imprescriptible", label: "Génocide et autres crimes contre l'humanité", ans: null, article: "C.PENAL:133-2" },

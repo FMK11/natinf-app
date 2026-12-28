@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { ACTION, PEINE, calculAlcool, calculVitesse, ferie, finGardeAVue, finPrescription, finRecours, paques, reporter, vitesseRetenue } from "../src/lib/calculs.ts";
+import type { Conducteur } from "../src/lib/calculs.ts";
 import { NATINF_OUTILS } from "../src/data/contenus.ts";
 import type { NatinfFile } from "../src/lib/types.ts";
 
@@ -51,13 +52,17 @@ test("chaque code de vitesse a la bonne classe et la bonne tranche dans la liste
 });
 
 test("alcoolémie, de part et d'autre de chaque seuil", () => {
-  const n = (v: number, m: "air" | "sang", c: "general" | "probatoire" | "transport" | "ead", d = true) => calculAlcool(v, m, c, d).natinf;
+  const n = (v: number, m: "air" | "sang", c: Conducteur, d = true) => calculAlcool(v, m, c, d).natinf;
   assert.deepEqual([n(0.249, "air", "general"), n(0.25, "air", "general"), n(0.399, "air", "general"), n(0.4, "air", "general")], [null, 13322, 13322, 1247]);
   assert.deepEqual([n(0.49, "sang", "general"), n(0.5, "sang", "general"), n(0.79, "sang", "general"), n(0.8, "sang", "general")], [null, 13322, 13322, 1247]);
-  for (const [c, code] of [["probatoire", 31060], ["transport", 25434], ["ead", 33329]] as const) {
+  for (const [c, code] of [["probatoire", 31060], ["eleve", 31061], ["transport", 25434], ["ead", 33329]] as const) {
     assert.deepEqual([n(0.099, "air", c), n(0.1, "air", c), n(0.39, "air", c), n(0.4, "air", c)], [null, code, code, 1247]);
     assert.deepEqual([n(0.19, "sang", c), n(0.2, "sang", c), n(0.79, "sang", c), n(0.8, "sang", c)], [null, code, code, 1247]);
   }
+});
+
+test("accompagnateur d'un élève : seuil commun, R234-1 V", () => {
+  assert.deepEqual([0.249, 0.25, 0.4].map((v) => calculAlcool(v, "air", "accompagnateur", true).natinf), [null, 31062, 1247]);
 });
 
 test("marge de l'éthylomètre, arrêté du 8 juillet 2003 art. 15", () => {

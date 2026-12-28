@@ -66,7 +66,7 @@ export const CATEGORIES: Categorie[] = [
 /** Codes affichés par les calculateurs. */
 export const NATINF_OUTILS = {
   vitesse: { inf5_50: 35273, inf5: 35274, inf20_50: 25386, inf20: 25387, de20: 11302, de30: 11301, de40: 21527, de50: 21526 },
-  alcoolemie: { general: 13322, probatoire: 31060, transport: 25434, ead: 33329, delit: 1247 },
+  alcoolemie: { general: 13322, probatoire: 31060, eleve: 31061, accompagnateur: 31062, transport: 25434, ead: 33329, delit: 1247 },
 } as const;
 
 export function codesSuivis(): Map<number, string[]> {

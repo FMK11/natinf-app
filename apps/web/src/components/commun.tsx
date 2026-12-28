@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink, TriangleAlert, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { dateFr, libelleNature, sigle, type ArticleTexte, type Infraction } from "@/lib/data";
+import { dateFr, libelleNature, sigle, teinte, type ArticleTexte, type Infraction } from "@/lib/data";
 import type { Alerte, Nature } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -10,9 +10,9 @@ export function NatureLabel({ nature, classe }: { nature: Nature; classe: number
   return <span className="text-sm font-medium text-muted-foreground">{libelleNature(nature, classe)}</span>;
 }
 
-/** Plaque NATINF : C1 à C5 vert, D ambre, K rouge. Le sigle est lu avec la nature en toutes lettres. */
+/** Plaque NATINF : C1 à C4 vert, C5 ambre, D orange, K rouge. Le sigle est lu avec la nature en toutes lettres. */
 export function Cartouche({ n, nature, classe, grand }: { n: number; nature: Nature; classe: number; grand?: boolean }) {
-  return <span className="cartouche shrink-0" data-nature={nature} data-grand={grand || undefined}><abbr title={libelleNature(nature, classe)} className="no-underline">{sigle(nature, classe)}</abbr><span>{n}</span></span>;
+  return <span className="cartouche shrink-0" data-teinte={teinte(nature, classe)} data-grand={grand || undefined}><abbr title={libelleNature(nature, classe)} className="no-underline">{sigle(nature, classe)}</abbr><span>{n}</span></span>;
 }
 
 /** Entrées de navigation : lignes sur téléphone, cartes sur trois colonnes au-delà avec `colonnes`. */
@@ -20,8 +20,8 @@ export function Liens({ items, colonnes }: { items: { to: string; titre: string;
   return (
     <ul className={cn("grid gap-2", colonnes && "sm:grid-cols-2 sm:gap-4 lg:grid-cols-3")}>
       {items.map(({ to, titre, detail, icon: Icon }) => (
-        <li key={to}><Link to={to} className={cn("panneau group flex h-full min-h-16 items-center gap-4 px-4 py-3 hover:border-foreground/40", colonnes && "sm:flex-col sm:items-start sm:p-5")}>
-          {Icon && <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-panneau text-or dark:bg-muted transition-colors duration-150 group-hover:bg-or group-hover:text-or-texte"><Icon className="size-5" strokeWidth={1.75} /></span>}
+        <li key={to}><Link to={to} className={cn("panneau group flex h-full min-h-16 items-center gap-4 px-4 py-3 hover:border-accent", colonnes && "sm:flex-col sm:items-start sm:p-5")}>
+          {Icon && <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-fond text-accent transition-colors duration-150 group-hover:bg-bouton group-hover:text-bouton-texte"><Icon className="size-5" strokeWidth={1.75} /></span>}
           <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">{titre}</span>{detail && <span className="mt-0.5 block text-sm leading-normal text-muted-foreground">{detail}</span>}</span>
           <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none", colonnes && "sm:hidden")} />
         </Link></li>
@@ -86,6 +86,11 @@ export function ARevoir({ alertes }: { alertes: Alerte[] }) {
   );
 }
 
+/** Les articles cités dans un texte de loi deviennent des liens : ils ouvrent les infractions qui s'appuient dessus. */
+function TexteDeLoi({ texte }: { texte: string }) {
+  return texte.split(/(\b[LRD]\. ?\d+(?:-\d+)+|(?<=\barticles? )\d+(?:-\d+)+)/).map((t, i) => (i % 2 ? <Link key={i} to={`/?q=${t.replace(/[. ]/g, "")}`} className="lien" title="Voir les infractions liées à cet article">{t}</Link> : t));
+}
+
 export function Article({ a }: { a: ArticleTexte }) {
   const lien = <a href={a.url} target="_blank" rel="noreferrer" className="lien inline-flex items-center gap-1.5">Voir sur Légifrance<ExternalLink className="size-3.5" /></a>;
   const titre = <><strong className="font-semibold">Article {a.numero}</strong> <span className="text-muted-foreground">{a.codeName}</span></>;
@@ -95,7 +100,7 @@ export function Article({ a }: { a: ArticleTexte }) {
       <summary className="flex min-h-14 list-none items-center justify-between gap-4 px-4 py-3 hover:bg-muted/60 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden"><span>{titre}</span><ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" /></summary>
       <div className="space-y-3 px-4 pb-5 motion-safe:animate-entree">
         <p className="text-muted-foreground">Version en vigueur depuis le {dateFr(a.texte.debut)}{(a.texte.next ?? a.texte.fin) && `, changement prévu le ${dateFr((a.texte.next ?? a.texte.fin)!)}`}</p>
-        <p className="max-w-prose whitespace-pre-line text-[0.9375rem] leading-relaxed">{a.texte.texte}</p>
+        <p className="max-w-prose whitespace-pre-line text-[0.9375rem] leading-relaxed"><TexteDeLoi texte={a.texte.texte} /></p>
         {lien}
       </div>
     </details>

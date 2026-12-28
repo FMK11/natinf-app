@@ -1,15 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Check, Copy, Download, ExternalLink, ListPlus, Star } from "lucide-react";
 import { ARevoir, Article, Cartouche, Etat } from "@/components/commun";
+import { ChefDePrevention, useCirconstances } from "@/components/prevention";
 import { Button } from "@/components/ui/button";
 import { compterConsultation } from "@/lib/compte";
-import { ChefDePrevention, useCirconstances } from "@/components/prevention";
-import { peineRelevee } from "@/lib/peines";
-import { texteDuChef } from "@/lib/prevention";
-import { AMENDE_MAX, getTextes, libelleNature, type Infraction } from "@/lib/data";
+import { AMENDE_MAX, dateFr, getChangements, getTextes, getTextesParCle, libelleNature, type Base, type Infraction } from "@/lib/data";
 import { useAsync, useBase } from "@/lib/hooks";
 import { getUserLists, toggleInList } from "@/lib/lists";
+import { mesures, regles, type Statut } from "@/lib/mesures";
+import { copierListe, getRedaction, type Redaction } from "@/lib/natinfo";
+import { peineRelevee, type Peine } from "@/lib/peines";
+import { texteDuChef } from "@/lib/prevention";
+import { voisins, type Voisin } from "@/lib/proches";
 
 export function InfractionPage() {
   const n = Number(useParams().natinf);
@@ -21,29 +24,61 @@ export function InfractionPage() {
   return (
     <div className="space-y-4">
       <button onClick={() => (history.state?.idx ? navigate(-1) : navigate("/"))} className="no-print -ml-1 inline-flex h-10 items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Retour</button>
-      {d ? <Fiche key={n} d={d} alertes={<ARevoir alertes={base.alertes(`natinf:${n}`)} />} /> : <p>Le code {n || ""} ne figure pas dans la liste officielle en vigueur.</p>}
+      {d ? <Fiche key={n} d={d} base={base} alertes={<ARevoir alertes={base.alertes(`natinf:${n}`)} />} /> : <Absente n={n} />}
     </div>
   );
 }
 
-function Fiche({ d, alertes }: { d: Infraction; alertes: React.ReactNode }) {
+/** Code inconnu, ou retiré par la dernière publication : le dire, avec son ancien libellé. */
+function Absente({ n }: { n: number }) {
+  const { data } = useAsync(getChangements, []);
+  const c = data?.changes.find((x) => x.n === n && x.type === "suppression");
+  if (!c) return <p>Le code {n || ""} ne figure pas dans la liste officielle en vigueur.</p>;
+  return (
+    <section className="panneau space-y-4 p-5 sm:p-8">
+      <div className="flex flex-wrap items-center gap-3"><span className="cartouche line-through" data-teinte="abroge"><span aria-hidden="true">X</span><span>{n}</span></span><span className="etiquette" data-teinte="abroge">Supprimé</span></div>
+      <p className="max-w-[60ch] text-lg">{c.q}</p>
+      <p className="text-sm text-muted-foreground">Retiré de la liste officielle publiée le {dateFr(data!.publieLe)}. Ne plus utiliser ce code.</p>
+    </section>
+  );
+}
+
+/** Peine relevée dans les articles. `undefined` tant que les textes chargent, `null` si elle n'est pas certaine. */
+function usePeine(d: Infraction): { peine: Peine; source?: { numero: string; codeName: string } } | null | undefined {
+  const { data } = useAsync(() => getTextes(d.repression), [d.natinf]);
+  return useMemo(() => {
+    if (!data) return undefined;
+    // Un article de répression absent de la base peut porter une autre peine : ne rien affirmer
+    const p = data.every((a) => a.texte) ? peineRelevee(d, data.map((a) => ({ key: a.key, texte: a.texte!.texte }))) : undefined;
+    return p ? { peine: p, source: data.find((a) => a.key === p.cle) } : null;
+  }, [data, d]);
+}
+
+function Fiche({ d, base, alertes }: { d: Infraction; base: Base; alertes: ReactNode }) {
   const [copie, setCopie] = useState<"" | "ok" | "ko">("");
   const [c, setC] = useCirconstances();
   const [ouvert, setOuvert] = useState(false);
+  const r = useAsync(() => getRedaction(d.natinf), [d.natinf]).data;
+  const peine = usePeine(d);
   const listes = useAsync(getUserLists, [d.natinf]);
   const favori = listes.data?.find((l) => l.id === "favoris")?.natinfs.includes(d.natinf);
-  const basculer = async (id: string) => { await toggleInList(id, d.natinf); listes.reload(); };
-  const copier = () => navigator.clipboard.writeText(texteDuChef(d, c)).then(() => setCopie("ok"), () => setCopie("ko")).then(() => setTimeout(() => setCopie(""), 2000));
+  const basculer = async (id: string) => {
+    await toggleInList(id, d.natinf);
+    listes.reload();
+    // Une liste sert sur le terrain : ses rédactions sont copiées d'avance.
+    void copierListe(listes.data?.find((l) => l.id === id)?.natinfs ?? []);
+  };
+  const copier = () => navigator.clipboard.writeText(texteDuChef(d, c, r?.chefs)).then(() => setCopie("ok"), () => setCopie("ko")).then(() => setTimeout(() => setCopie(""), 2000));
 
   return (
-    <article className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-8">
-      <header className="space-y-5 rounded-[2rem] bg-panneau p-5 text-white ring-border dark:ring-1 sm:p-8">
+    <article className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8">
+      <header className="panneau space-y-5 p-5 sm:p-8">
         <div className="flex flex-wrap items-center gap-4">
           <Cartouche n={d.natinf} nature={d.nature} classe={d.classe} grand />
-          <span className="font-medium text-white/80">{libelleNature(d.nature, d.classe)}</span>
+          <span className="font-medium text-muted-foreground">{libelleNature(d.nature, d.classe)}</span>
         </div>
         <h1 className="max-w-[60ch] font-sans text-lg leading-normal sm:text-xl">{d.qualification}</h1>
-        <Sanction d={d} />
+        <Sanction d={d} releve={peine} />
         {alertes}
       </header>
       <aside className="no-print relative z-[1] space-y-2 lg:sticky lg:top-28 lg:row-span-2 lg:self-start">
@@ -51,7 +86,7 @@ function Fiche({ d, alertes }: { d: Infraction; alertes: React.ReactNode }) {
           <Button className="flex-1 basis-full" onClick={copier}>{copie === "ok" ? <Check className="size-4" /> : <Copy className="size-4" />}{copie === "ok" ? "Copié" : copie === "ko" ? "Copie refusée" : "Copier le chef de prévention"}</Button>
           <Button variant="outline" size="icon" className="flex-1" aria-label="Favori" aria-pressed={favori} onClick={() => basculer("favoris")}><Star className={favori ? "size-4 fill-current text-primary" : "size-4"} /></Button>
           <Button variant="outline" size="icon" className="flex-1" aria-label="Ajouter à une liste" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}><ListPlus className="size-4" /></Button>
-          <Button variant="outline" size="icon" className="flex-1" aria-label="Télécharger en PDF" onClick={async () => (await import("@/lib/pdf")).pdfInfraction(d)}><Download className="size-4" /></Button>
+          <Button variant="outline" size="icon" className="flex-1" aria-label="Télécharger en PDF" onClick={async () => (await import("@/lib/pdf")).pdfInfraction(d, c, r, peine?.peine)}><Download className="size-4" /></Button>
         </div>
         {ouvert && (
           <ul className="verre verre-dense absolute inset-x-0 z-10 divide-y divide-border rounded-3xl motion-safe:animate-montee">
@@ -63,40 +98,120 @@ function Fiche({ d, alertes }: { d: Infraction; alertes: React.ReactNode }) {
         <p className="hidden pt-4 text-sm text-muted-foreground lg:block">Une erreur sur cette fiche ? <Link className="lien" to={`/compte?natinf=${d.natinf}`}>La signaler</Link></p>
       </aside>
       <div className="min-w-0 space-y-10">
-      <ChefDePrevention d={d} c={c} set={setC} copier={copier} etat={copie} />
-      <Textes titre="Définie par" brut={d.definition} />
-      <Textes titre="Réprimée par" brut={d.repression} />
-      <section className="space-y-2 text-sm">
-        <h2>Jurisprudence</h2>
-        <a className="lien inline-flex items-center gap-1.5" target="_blank" rel="noreferrer" href={`https://www.courdecassation.fr/recherche-judilibre?search_api_fulltext=${encodeURIComponent(d.qualification.split(/[:,-]/)[0].trim().toLowerCase())}`}>Chercher les arrêts sur Judilibre<ExternalLink className="size-3.5" /></a>
-      </section>
-      <p className="no-print text-sm text-muted-foreground lg:hidden">Une erreur sur cette fiche ? <Link className="lien" to={`/compte?natinf=${d.natinf}`}>La signaler</Link></p>
+        <ChefDePrevention d={d} r={r} c={c} set={setC} copier={copier} etat={copie} />
+        <Mesures d={d} base={base} peine={peine} r={r} />
+        <Voisins d={d} base={base} />
+        {r && r.complementaires.length > 0 && (
+          <details className="panneau group overflow-hidden">
+            <summary className="flex min-h-14 items-center px-5 py-3 sm:px-6"><h2 className="inline">Peines complémentaires</h2></summary>
+            <ul className="divide-y divide-border border-t border-border text-sm leading-relaxed">{r.complementaires.map((p) => <li key={p} className="px-5 py-3 sm:px-6">{p}</li>)}</ul>
+          </details>
+        )}
+        <Textes titre="Définie par" brut={d.definition} />
+        <Textes titre="Réprimée par" brut={d.repression} />
+        <section className="space-y-2 text-sm">
+          <h2>Jurisprudence</h2>
+          <a className="lien inline-flex items-center gap-1.5" target="_blank" rel="noreferrer" href={`https://www.courdecassation.fr/recherche-judilibre?search_api_fulltext=${encodeURIComponent(d.qualification.split(/[:,-]/)[0].trim().toLowerCase())}`}>Chercher les arrêts sur Judilibre<ExternalLink className="size-3.5" /></a>
+        </section>
+        <p className="no-print text-sm text-muted-foreground lg:hidden">Une erreur sur cette fiche ? <Link className="lien" to={`/compte?natinf=${d.natinf}`}>La signaler</Link></p>
       </div>
     </article>
   );
 }
 
-const Chiffre = ({ valeur, nom }: { valeur: string; nom: string }) => <span className="flex items-baseline gap-2"><strong className="text-3xl font-bold tracking-tight tabular-nums text-or sm:text-5xl">{valeur}</strong><span className="text-white/80">{nom}</span></span>;
+const Chiffre = ({ valeur, nom }: { valeur: string; nom: string }) => <span className="flex items-baseline gap-2"><strong className="text-3xl font-bold tracking-tight tabular-nums sm:text-5xl">{valeur}</strong><span className="text-muted-foreground">{nom}</span></span>;
 
 /** Peine en gros : classe de la contravention, ou phrase unique relevée dans l'article officiel. Sinon, renvoi au texte. */
-function Sanction({ d }: { d: Infraction }) {
-  const { data } = useAsync(() => getTextes(d.repression), [d.natinf]);
-  const bloc = "space-y-3 border-t border-white/15 pt-5", note = "max-w-[70ch] text-sm leading-relaxed text-white/75";
+function Sanction({ d, releve }: { d: Infraction; releve: ReturnType<typeof usePeine> }) {
+  const bloc = "space-y-3 border-t border-border pt-5", note = "max-w-[70ch] text-sm leading-relaxed text-muted-foreground";
   if (d.nature === "contravention" && AMENDE_MAX[d.classe]) return (
     <div className={bloc}><Chiffre valeur={`${AMENDE_MAX[d.classe].toLocaleString("fr-FR")}\u00a0€`} nom="d'amende au maximum" /><p className={note}>Personne physique, article 131-13 du code pénal, sauf texte particulier</p></div>
   );
   if (d.nature !== "delit" && d.nature !== "crime") return null;
-  if (!data) return <div className={`${bloc} h-32`} />;
-  // Un article de répression absent de la base peut porter une autre peine : ne rien affirmer
-  const p = data.every((a) => a.texte) ? peineRelevee(d, data.map((a) => ({ key: a.key, texte: a.texte!.texte }))) : undefined;
-  if (!p) return <div className={bloc}><p className={note}>Peine à lire dans les articles de répression, plus bas : elle dépend des circonstances ou de plusieurs textes.</p></div>;
-  const source = data.find((a) => a.key === p.cle)!;
+  if (releve === undefined) return <div className={`${bloc} h-32`} />;
+  if (!releve) return <div className={bloc}><p className={note}>Peine à lire dans les articles de répression, plus bas : elle dépend des circonstances ou de plusieurs textes.</p></div>;
+  const { peine: p, source } = releve;
   return (
     <div className={bloc}>
       <p className="flex flex-wrap gap-x-8 gap-y-2">{p.duree && <Chiffre valeur={p.duree} nom={p.prison!.replace(/^.*?(d'emp|de r|de d)/, "$1").replace(/ à perpétuité/, "")} />}{p.amende && <Chiffre valeur={p.amende} nom="d'amende" />}</p>
-      <p className={note}>Relevée dans l'article {source.numero}, {source.codeName.toLowerCase()} : « {p.phrase.length > 260 ? `… ${p.phrase.slice(p.phrase.search(/\S+ puni|\S+ passible/i))}` : p.phrase} »</p>
+      <p className={note}>Relevée dans l'article {source?.numero}, {source?.codeName.toLowerCase()} : « {p.phrase.length > 260 ? `… ${p.phrase.slice(p.phrase.search(/\S+ puni|\S+ passible/i))}` : p.phrase} »</p>
     </div>
   );
+}
+
+const TEINTES: Record<Statut, string> = { oui: "c14", possible: "c14", verifier: "c5", non: "abroge" };
+const refArticle = (cle: string) => cle.replace("C.P.P:", "art. ").replace("C.ROUTE:", "art. ").replace(/([LRD])(\d)/, "$1. $2") + (cle.startsWith("C.ROUTE") ? " code de la route" : " CPP");
+const Ligne = ({ nom, detail, article, children }: { nom: string; detail: ReactNode; article?: string; children?: ReactNode }) => (
+  <li className="grid gap-x-4 gap-y-1.5 px-5 py-3.5 sm:grid-cols-[12rem_7rem_1fr] sm:items-baseline sm:px-6">
+    <span className="font-semibold">{nom}</span><span>{children}</span>
+    <span className="text-sm leading-relaxed text-muted-foreground">{detail}{article && <span className="whitespace-nowrap"> ({refArticle(article)})</span>}</span>
+  </li>
+);
+const statutControle = (v: string) => (/^oblig|^oui|^imm[ée]diat/i.test(v) ? "delit" : /^non|^aucun|^0$/i.test(v) ? "abroge" : /possib|facult/i.test(v) ? "c14" : "c5");
+
+/** Ce que l'infraction permet : couleur et mot, avec l'article qui le fonde. */
+function Mesures({ d, base, peine, r }: { d: Infraction; base: Base; peine: ReturnType<typeof usePeine>; r?: Redaction }) {
+  const textes = useAsync(() => getTextesParCle(["C.P.P:706-55", "C.ROUTE:R121-6"]), []).data;
+  if (d.nature === "autre" || peine === undefined || !textes) return null;
+  const liste = mesures(d, peine?.peine, { adn: textes[0]?.texte?.texte, sansInterception: textes[1]?.texte?.texte });
+  const refus = d.nature === "delit" || d.nature === "crime" ? ([[25639, "Refus des relevés signalétiques", "Empreintes et photographies"], [23955, "Refus du prélèvement externe", "Comparaison avec les traces relevées"]] as const).filter(([n]) => base.get(n)) : [];
+  return (
+    <section className="space-y-4">
+      <h2>Mesures possibles</h2>
+      <div className="panneau overflow-hidden">
+        <ul className="divide-y divide-border">
+          {liste.map((m) => <Ligne key={m.nom} nom={m.nom} detail={m.detail} article={m.article}><span className="etiquette" data-teinte={TEINTES[m.statut]}>{m.mot}</span></Ligne>)}
+          {regles(d).map(([nom, detail, article]) => <Ligne key={nom} nom={nom} detail={<span className="text-foreground">{detail}</span>} article={article} />)}
+        </ul>
+      </div>
+      {refus.length > 0 && (
+        <div className="panneau overflow-hidden" data-teinte="crime">
+          <h3 className="border-b border-border bg-(--teinte-fond) px-5 py-3 font-semibold text-(--teinte) sm:px-6">Si la personne refuse</h3>
+          <ul className="divide-y divide-border">
+            {refus.map(([n, nom, detail]) => { const f = base.get(n)!; return (
+              <li key={n}><Link to={`/infraction/${n}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:px-6"><Cartouche n={n} nature={f.nature} classe={f.classe} /><span><span className="block font-semibold">{nom}</span><span className="text-sm text-muted-foreground">{detail}</span></span></Link></li>
+            ); })}
+          </ul>
+          <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground sm:px-6">Un an d'emprisonnement et 15 000 € d'amende (art. 55-1 CPP). Prévenir la personne avant de constater le refus.</p>
+        </div>
+      )}
+      {r && (r.controles.length > 0 || r.observations || r.mesures) && (
+        <div className="panneau overflow-hidden">
+          <h3 className="border-b border-border px-5 py-3 font-semibold sm:px-6">Contrôles et points à retenir</h3>
+          {r.controles.length > 0 && <ul className="grid gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-2 sm:px-6">{r.controles.map(([nom, v]) => <li key={nom} className="flex items-center justify-between gap-3 text-sm"><span>{nom}</span><span className="etiquette" data-teinte={/points/i.test(nom) ? "delit" : statutControle(v)}>{/points/i.test(nom) && /^\d+$/.test(v) ? `${v} point${Number(v) > 1 ? "s" : ""}` : v.charAt(0).toUpperCase() + v.slice(1)}</span></li>)}</ul>}
+          {[r.observations, r.mesures].filter(Boolean).map((t) => <p key={t} className="max-w-[80ch] whitespace-pre-line border-t border-border px-5 py-4 text-sm leading-relaxed sm:px-6">{t}</p>)}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ListeVoisins({ titre, note, items, differences }: { titre: string; note: string; items: Voisin[]; differences?: boolean }) {
+  if (!items.length) return null;
+  return (
+    <section className="space-y-3">
+      <h2>{titre}</h2>
+      <p className="text-sm text-muted-foreground">{note}</p>
+      <ul className="panneau divide-y divide-border overflow-hidden">
+        {items.map(({ r, differe }) => (
+          <li key={r[0]}><Link to={`/infraction/${r[0]}`} className="flex flex-col gap-2 px-4 py-4 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:flex-row sm:gap-5 sm:px-6">
+            <span className="shrink-0"><Cartouche n={r[0]} nature={r[1]} classe={r[2]} /></span>
+            <span className="min-w-0 flex-1 space-y-2 sm:pt-1"><span className="libelle block">{r[3]}</span>
+              {differences && differe.length > 0 && <span className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">En plus : {differe.slice(0, 4).map((m) => <span key={m} className="etiquette" data-teinte="c5">{m.toLowerCase()}</span>)}</span>}</span>
+          </Link></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+function Voisins({ d, base }: { d: Infraction; base: Base }) {
+  const [v, setV] = useState<ReturnType<typeof voisins>>();
+  // Première comparaison de toute la liste : environ 0,3 s, donc après l'affichage de la fiche.
+  useEffect(() => { const t = setTimeout(() => setV(voisins(base.rows, d.natinf)), 60); return () => clearTimeout(t); }, [base, d]);
+  return v ? <>
+    <ListeVoisins titre="À ne pas confondre" note="Libellés presque identiques : vérifiez la circonstance qui change." items={v.confondre} differences />
+    <ListeVoisins titre="Infractions proches" note="Mêmes articles ou même sujet." items={v.proches} />
+  </> : null;
 }
 
 function Textes({ titre, brut }: { titre: string; brut: string }) {

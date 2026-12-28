@@ -9,11 +9,10 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-bouton text-bouton-texte hover:bg-bouton-survol",
-        or: "bg-or text-or-texte hover:bg-or-survol",
-        outline: "border border-(--champ)/50 bg-card hover:border-(--champ) hover:bg-muted",
+        outline: "border border-(--champ)/50 bg-(--champ-fond) hover:border-(--champ) hover:bg-muted",
         ghost: "hover:bg-muted",
         danger: "text-erreur hover:bg-erreur/10",
-        destructif: "bg-(--crime) text-(--crime-texte) hover:opacity-90",
+        destructif: "border border-erreur bg-erreur/12 text-erreur hover:bg-erreur/20",
       },
       size: { default: "h-12 px-5", sm: "h-10 px-4 text-sm", icon: "size-12" },
     },

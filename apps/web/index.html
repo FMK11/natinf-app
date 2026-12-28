@@ -4,8 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Recherche des infractions NATINF et de leurs textes officiels, même hors ligne" />
-    <meta name="theme-color" content="#fcfdfd" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#12171f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#070B14" />
+    <script>
+      // Thème posé avant le premier rendu : pas d'éclair blanc au lancement de nuit.
+      try {
+        var clair = localStorage.getItem("natinf-theme") === "light";
+        document.documentElement.classList.toggle("dark", !clair);
+        if (clair) document.querySelector('meta[name="theme-color"]').content = "#E2E8F0";
+      } catch (e) { document.documentElement.classList.add("dark"); }
+    </script>
     <meta name="apple-mobile-web-app-title" content="NAT-INF" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon-192.png" />

@@ -1,23 +1,25 @@
 import { useState } from "react";
-import { ChartColumn, CircleUserRound, Compass, History, Mail, ShieldCheck, Share, SquarePlus } from "lucide-react";
+import { BookMarked, ChartColumn, Check, CircleUserRound, Compass, Download, FileText, History, Mail, Share2, ShieldCheck } from "lucide-react";
 import { Liens } from "@/components/commun";
+import { CarteMaj } from "@/components/maj";
 import { Button } from "@/components/ui/button";
 import { dateFr, telechargerTextes } from "@/lib/data";
 import { useSession } from "@/lib/session";
-import { estInstallee, estIos, useInvite } from "@/lib/installation";
+import { ADRESSE, installer, partager, useInstallable } from "@/lib/installation";
 
-function Installer() {
-  const invite = useInvite();
-  if (estInstallee()) return null;
+function Partage() {
+  const installable = useInstallable();
+  const [etat, setEtat] = useState("");
+  const envoyer = async () => { const r = await partager(); if (r === "copie") { setEtat("Lien copié"); setTimeout(() => setEtat(""), 2000); } };
   return (
     <section className="panneau space-y-4 p-5 text-sm leading-relaxed sm:p-6">
-      <h2>Installer sur l'écran d'accueil</h2>
-      {invite ? <Button onClick={invite}>Installer l'app</Button> : estIos ? (
-        <ol className="space-y-2">
-          <li className="flex items-center gap-2"><Share className="size-4 text-primary" />Dans Safari, touchez Partager</li>
-          <li className="flex items-center gap-2"><SquarePlus className="size-4 text-primary" />Choisissez « Sur l'écran d'accueil »</li>
-        </ol>
-      ) : <p>Ouvrez le menu du navigateur, puis choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».</p>}
+      <h2>Installer et partager</h2>
+      <p className="text-muted-foreground">Adresse à donner à un collègue</p>
+      <p className="text-2xl font-semibold tracking-tight">{ADRESSE}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="outline" onClick={envoyer}>{etat ? <Check className="size-4" /> : <Share2 className="size-4" />}{etat || "Partager le lien"}</Button>
+        {installable && <Button onClick={installer}><Download className="size-4" />Installer l'application</Button>}
+      </div>
     </section>
   );
 }
@@ -50,13 +52,15 @@ export function PlusPage() {
       <h1>Plus</h1>
       <Liens colonnes items={[
         { to: "/parcourir", titre: "Parcourir", detail: "Par métier, thème ou catégorie", icon: Compass },
+        { to: "/codes", titre: "Codes en PDF", detail: "Code pénal, de la route, de procédure pénale et 75 autres", icon: FileText },
+        { to: "/dictionnaire", titre: "Dictionnaire juridique", detail: "Définitions des termes de droit", icon: BookMarked },
         { to: "/changements", titre: "Derniers changements", detail: "Infractions créées, modifiées, supprimées", icon: History },
         { to: "/sources", titre: "Sources et veille", detail: "Dates de contrôle et points à revérifier", icon: ShieldCheck },
         { to: "/stats", titre: "Statistiques", detail: "Répartition de la nomenclature", icon: ChartColumn },
         { to: "/compte", titre: s ? "Mon compte" : "Connexion ou inscription", detail: s ? `Connecté : ${s.profil?.pseudo ?? s.user.email}` : "Pour signaler une erreur et suivre la réponse", icon: CircleUserRound },
         { to: "/contact", titre: "Contact", detail: "Question ou demande sur vos données", icon: Mail },
       ]} />
-      <div className="grid items-start gap-4 lg:grid-cols-2"><HorsLigne /><Installer /></div>
+      <div className="grid items-start gap-4 lg:grid-cols-2"><Partage /><CarteMaj /><HorsLigne /></div>
     </div>
   );
 }

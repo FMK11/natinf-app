@@ -25,11 +25,16 @@ export function SourcesPage() {
       <section className="max-w-prose space-y-3 text-sm leading-relaxed">
         <h2>Comment ça marche</h2>
         <p>Chaque jour, un robot compare les codes et les articles utilisés par les mémentos et les outils aux publications officielles. Si l'une change, le contenu concerné est signalé dans l'app jusqu'à sa relecture.</p>
+        <p>Les calculateurs et les mesures ont été comparés aux articles cités. Ils n'ont pas été relus par un juriste : vérifiez le texte avant toute décision.</p>
         <h2>Sources</h2>
         <ul className="space-y-1">
           <li><a className="lien" href="https://www.data.gouv.fr/datasets/liste-des-infractions-en-vigueur-de-la-nomenclature-natinf" target="_blank" rel="noreferrer">Liste NATINF</a>, ministère de la Justice, Licence Ouverte 2.0</li>
           <li><a className="lien" href="https://echanges.dila.gouv.fr/OPENDATA/LEGI/" target="_blank" rel="noreferrer">Base LEGI de Légifrance</a>, DILA, Licence Ouverte 2.0</li>
           <li><a className="lien" href="https://www.courdecassation.fr/recherche-judilibre" target="_blank" rel="noreferrer">Judilibre</a>, Cour de cassation (lien de recherche)</li>
+          <li><a className="lien" href="https://natinfo.app/" target="_blank" rel="noreferrer">natinfo.app et ses contributeurs</a> : rédactions, contrôles routiers, peines complémentaires. Une fiche est copiée quand vous l'ouvrez, puis redemandée après 30 jours</li>
+          <li><a className="lien" href="https://codes.droit.org/" target="_blank" rel="noreferrer">codes.droit.org</a> : codes en PDF (liens directs)</li>
+          <li><a className="lien" href="https://www.dictionnaire-juridique.com/" target="_blank" rel="noreferrer">Dictionnaire juridique</a> de Serge Braudo (index et liens)</li>
+          <li><a className="lien" href="https://huggingface.co/intfloat/multilingual-e5-small" target="_blank" rel="noreferrer">multilingual-e5-small</a>, licence MIT : modèle de la recherche par IA</li>
         </ul>
       </section>
     </div>

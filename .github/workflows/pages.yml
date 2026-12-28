@@ -85,6 +85,15 @@ jobs:
         timeout-minutes: 50
         continue-on-error: true
         run: node scripts/sync-textes.ts
+      # Titres, dates et liens seulement : les PDF et les définitions restent chez leurs auteurs.
+      - name: Codes en PDF et dictionnaire
+        timeout-minutes: 10
+        continue-on-error: true
+        run: node scripts/sync-sites.ts
+      - name: Index de la recherche par IA
+        timeout-minutes: 25
+        continue-on-error: true
+        run: node scripts/sync-vecteurs.ts
       - name: Veille juridique
         env:
           NATINF: ${{ steps.natinf.outcome }}
@@ -104,6 +113,7 @@ jobs:
         run: node --test tests/calculs.test.ts
       - run: pnpm build
         env:
+          VITE_ADRESSE: ${{ vars.ADRESSE }}
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           VITE_RESPONSABLE_NOM: ${{ vars.RESPONSABLE_NOM }}

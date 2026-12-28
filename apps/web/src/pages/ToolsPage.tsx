@@ -54,7 +54,7 @@ function Sources({ outil }: { outil: Outil }) {
   return (
     <section className="space-y-3">
       <h2>Textes appliqués</h2>
-      <p className="text-sm text-muted-foreground">Aide au calcul, non officielle. Vérifiez le texte avant toute décision.</p>
+      <p className="text-sm text-muted-foreground">Aide au calcul, comparée aux articles ci-dessous. Non relue par un juriste : vérifiez le texte avant toute décision.</p>
       {data && <div className="panneau divide-y divide-border overflow-hidden">{data.map((a) => <Article key={a.key} a={a} />)}</div>}
     </section>
   );
@@ -75,7 +75,6 @@ const DEPASSE = " border-erreur font-semibold text-erreur";
 
 /** Valeur retenue en grand : rouge si le seuil est dépassé, vert sinon, avec la nature de l'infraction en toutes lettres. */
 function Verdict({ nom, valeur, depasse, detail, classe }: { nom: string; valeur: string; depasse: boolean; detail: string; classe: number }) {
-  const nature = classe ? "contravention" : "delit";
   return (
     <div className={`space-y-3 p-5 sm:p-6 ${depasse ? "bg-erreur/8" : "bg-ok/8"}`}>
       <p className="text-sm font-medium text-muted-foreground">{nom}</p>
@@ -83,7 +82,7 @@ function Verdict({ nom, valeur, depasse, detail, classe }: { nom: string; valeur
         <strong className={`text-4xl font-bold tracking-tight tabular-nums sm:text-5xl ${depasse ? "text-erreur" : "text-ok"}`}>{valeur}</strong>
         <span className={`font-semibold ${depasse ? "text-erreur" : "text-ok"}`}>{detail}</span>
       </p>
-      {depasse && <p className="inline-flex rounded-full px-3.5 py-1.5 text-sm font-semibold" style={{ background: `var(--${nature})`, color: `var(--${nature}-texte)` }}>{classe ? `Infraction contraventionnelle, ${classe}${classe === 1 ? "re" : "e"} classe` : "Infraction délictuelle"}</p>}
+      {depasse && <p className="etiquette" data-teinte={classe === 0 ? "delit" : classe === 5 ? "c5" : "c14"}>{classe ? `Infraction contraventionnelle, ${classe}${classe === 1 ? "re" : "e"} classe` : "Infraction délictuelle"}</p>}
     </div>
   );
 }
@@ -127,7 +126,8 @@ function Vitesse() {
             r.natinf !== null && ["Points", r.points ? `${r.points} point${r.points > 1 ? "s" : ""} en moins` : "Aucun retrait"],
             r.classe > 0 && ["Amende", amende(r.classe)],
             r.delit && ["Peine", "3 mois d'emprisonnement et 3 750 € d'amende. Amende forfaitaire possible : 300 €, minorée 250 €, majorée 600 €"],
-            r.suspension && ["Suspension", "Peine complémentaire de 3 ans au plus"],
+            r.suspension && ["Permis", r.delit ? "Suspension de 3 ans au plus, ou annulation avec interdiction de le repasser pendant 3 ans au plus" : "Suspension de 3 ans au plus, peine complémentaire"],
+            r.delit && ["Véhicule", "Confiscation possible si le conducteur en est propriétaire. Obligatoire en récidive, sauf décision motivée"],
             r.retention && ["Rétention du permis", "Oui, si le véhicule est intercepté et la vitesse établie par un appareil homologué. Le préfet peut suspendre le permis dans les 72 heures"],
           ]} />
         </>}
@@ -150,7 +150,7 @@ function Alcool() {
     <>
       <div className="grid gap-4 sm:grid-cols-2">
         <Choix label="Mesure" value={mesure} onChange={(m) => { setMesure(m); setSaisie(""); }} options={[["air", "Air expiré, éthylomètre"], ["sang", "Analyse de sang"]]} />
-        <Choix label="Conducteur" value={conducteur} onChange={setConducteur} options={[["general", "Cas général"], ["probatoire", "Permis probatoire"], ["transport", "Transport en commun"], ["ead", "Soumis à l'éthylotest anti-démarrage"]]} />
+        <Choix label="Conducteur" value={conducteur} onChange={setConducteur} options={[["general", "Cas général"], ["probatoire", "Permis probatoire"], ["eleve", "Élève en apprentissage"], ["accompagnateur", "Accompagnateur d'un élève"], ["transport", "Transport en commun"], ["ead", "Soumis à l'éthylotest anti-démarrage"]]} />
         <Champ label={`Taux mesuré (${unite})`}><input className={`champ tabular-nums${r?.natinf ? DEPASSE : ""}`} inputMode="decimal" value={saisie} onChange={(e) => /^\d{0,2}([.,]\d{0,3})?$/.test(e.target.value) && setSaisie(e.target.value)} /></Champ>
         {mesure === "air" && <Choix label="Marge d'erreur" value={marge} onChange={setMarge} options={[["non", "À déduire"], ["oui", "Déjà déduite"]]} />}
       </div>
@@ -161,12 +161,12 @@ function Alcool() {
           {r.natinf && <CodeRetenu natinf={r.natinf} />}
           <Lignes items={[
             ["Seuils pour ce conducteur", `Contravention dès ${fr(r.seuil)} ${unite}, délit dès ${fr(r.seuilDelit)} ${unite}`],
-            r.points > 0 && ["Points", `${r.points} points en moins`],
+            r.points > 0 && ["Points", conducteur === "eleve" ? `${r.points} points prévus par le texte, sans effet si l'élève n'a aucun permis` : `${r.points} points en moins`],
             r.natinf !== null && !r.delit && ["Amende", amende(4)],
             r.natinf !== null && !r.delit && ["Suspension", "Peine complémentaire de 3 ans au plus"],
             r.delit && ["Peine", "3 ans d'emprisonnement et 9 000 € d'amende"],
             r.delit && ["Permis", "Suspension ou annulation, 5 ans au plus"],
-            r.retention && ["Rétention du permis", "Oui. Le préfet peut suspendre le permis dans les 72 heures, ou 120 heures si des vérifications ont été faites"],
+            r.retention && ["Rétention du permis", "Oui. Une fois le taux établi, le préfet doit suspendre le permis dans les 72 heures, ou 120 heures si des vérifications ont été faites"],
           ]} />
         </>}
       </Resultat>
@@ -207,7 +207,7 @@ function Prescriptions() {
         fin !== null && ["Dernier jour", <strong className="font-semibold">{dateFr(fin)}</strong>],
       ]} /></Resultat>
       <Note>{objet === "action"
-        ? "Date théorique, sans interruption ni suspension. Chaque acte d'enquête, de poursuite ou d'instruction et chaque jugement fait repartir un délai entier (art. 9-2). Infraction occulte ou dissimulée : le délai part de sa découverte, sans dépasser 12 ans après les faits pour un délit et 30 ans pour un crime (art. 9-1). Non calculés : infractions continues, prolongation en cas de nouvelle victime mineure, délais de lois spéciales comme la presse."
+        ? "Date théorique, sans interruption ni suspension. Chaque acte d'enquête, de poursuite ou d'instruction et chaque jugement fait repartir un délai entier (art. 9-2). Infraction occulte ou dissimulée : le délai part de sa découverte, sans dépasser 12 ans après les faits pour un délit et 30 ans pour un crime (art. 9-1). Non calculés : infractions continues, prolongation en cas de nouvelle victime mineure, non-dénonciation de l'article 434-3, délais de lois spéciales comme la presse. Les délits d'apologie et de provocation au terrorisme (421-2-5 à 421-2-5-2) suivent le cas général."
         : "Date théorique : un acte d'exécution ou une suspension peut la repousser."}</Note>
     </>
   );
@@ -230,7 +230,7 @@ function Delais() {
         <Resultat><Lignes items={[
           ["Fin sans prolongation", h(24)],
           ["Après prolongation", <>{h(48)}<br />Crime, ou délit puni d'au moins 1 an. Autorisation écrite et motivée du procureur</>],
-          ["Criminalité organisée", <>{h(72)}, puis {h(96)}<br />Infractions de l'article 706-73 seulement. Décision du juge des libertés ou du juge d'instruction</>],
+          ["Criminalité organisée", <>{h(72)}, puis {h(96)}<br />Infractions de l'article 706-73 seulement. Décision du juge des libertés ou du juge d'instruction, qui peut aussi accorder les 48 heures en une fois</>],
         ]} /></Resultat>
         <Note>Une garde à vue antérieure pour les mêmes faits se déduit. Mineurs et terrorisme : autres règles, non calculées.</Note>
       </section>
@@ -250,14 +250,15 @@ function Delais() {
           ["Payer le montant minoré", avis ? `15 jours, jusqu'au ${dateFr(plusJours(avis, 15))}` : "15 jours"],
           ["Payer ou contester", avis ? `45 jours, jusqu'au ${dateFr(plusJours(avis, 45))}` : "45 jours"],
           ["Contester une amende majorée", avis ? `30 jours après l'envoi de l'avis de majoration, jusqu'au ${dateFr(plusJours(avis, 30))} si la date saisie est celle de cet avis` : "30 jours après l'envoi de l'avis de majoration"],
+          ["Avis majoré jamais reçu", "Réclamation recevable tant que la peine n'est pas prescrite, si rien ne prouve que la personne a connu l'amende. Code de la route : 3 mois si l'avis est parti en recommandé à l'adresse de la carte grise (art. 530)"],
         ]} /></Resultat>
       </section>
       <section className="space-y-4">
         <h2>Détention provisoire</h2>
         <Resultat><Lignes items={[
           ["Délit", "4 mois si la peine encourue ne dépasse pas 5 ans et sans condamnation antérieure à plus d'un an ferme. Sinon, prolongations de 4 mois, 1 an au total, 2 ans si un fait a été commis à l'étranger"],
-          ["Crime", "1 an, puis prolongations de 6 mois. Au plus 2 ans si la peine encourue est inférieure à 20 ans, 3 ans sinon, 4 ans dans les cas listés par l'article 145-2"],
-          ["Dernier recours", "La chambre de l'instruction peut ajouter 4 mois à titre exceptionnel"],
+          ["Crime", "1 an, puis prolongations de 6 mois. Au plus 2 ans si la peine encourue est inférieure à 20 ans, 3 ans sinon. 3 et 4 ans si un fait a été commis à l'étranger, 4 ans dans les autres cas listés par l'article 145-2"],
+          ["Dernier recours", "La chambre de l'instruction peut ajouter 4 mois à titre exceptionnel : en matière criminelle, ou pour un délit dont la durée est portée à 2 ans"],
         ]} /></Resultat>
       </section>
     </>
@@ -270,7 +271,7 @@ const ACTES: Record<string, { label: string; lignes: [string, string][] }> = {
     ["Préliminaire", "Accord écrit de la main de l'occupant. À défaut, décision écrite et motivée du juge des libertés, pour un crime, un délit puni d'au moins 3 ans ou la recherche de biens confiscables (art. 76)"],
     ["Instruction", "Dans tout lieu utile à la manifestation de la vérité (art. 94). Chez un tiers : en sa présence, ou celle de deux parents, alliés ou témoins (art. 96)"],
     ["Horaires", "Début entre 6 h et 21 h, à peine de nullité, sauf réclamation de l'intérieur ou exception légale (art. 59). En flagrance pour la criminalité organisée, le juge des libertés peut autoriser d'autres heures (art. 706-89)"],
-    ["Lieux protégés", "Avocat, médecin, notaire, presse, juridiction : règles particulières, à vérifier aux articles 56-1 à 56-5"],
+    ["Lieux protégés", "Avocat, médecin, notaire, presse, juridiction : règles particulières, à vérifier aux articles 56-1 à 56-5 sur Légifrance"],
   ] },
   vehicule: { label: "Visite d'un véhicule", lignes: [
     ["Crime ou délit flagrant", "Possible s'il existe des raisons plausibles de soupçonner le conducteur ou un passager (art. 78-2-3)"],

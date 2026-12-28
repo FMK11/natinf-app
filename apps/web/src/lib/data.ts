@@ -1,5 +1,5 @@
 import { CODES, parseRefs, shardOf, SHARDS, type ArticleRef } from "./articles";
-import type { Alerte, ChangesFile, NatinfFile, Nature, Row, Texte, VeilleFile } from "./types";
+import type { Alerte, ChangesFile, CodesFile, DicoFile, NatinfFile, Nature, Row, Texte, VeilleFile } from "./types";
 
 export interface Infraction { natinf: number; nature: Nature; classe: number; qualification: string; definition: string; repression: string }
 
@@ -19,7 +19,7 @@ export interface Base {
   veille: VeilleFile;
   rows: Row[];
   get(n: number): Infraction | undefined;
-  search(q: string, nature?: Nature, motifs?: string[]): Infraction[];
+  search(q: string, gravite?: Teinte, motifs?: string[]): Infraction[];
   alertes(usage: string): Alerte[];
 }
 
@@ -42,7 +42,7 @@ function build(file: NatinfFile, veille: VeilleFile): Base {
     titre: file.titre, publieLe: file.publieLe, veille, rows,
     get: (n) => { const r = index.get(n); return r && toInfraction(r); },
     alertes: (usage) => veille.alertes.filter((a) => a.usages.includes(usage) || (a.type === "natinf" && usage === `natinf:${a.ref}`)),
-    search(q, nature, motifs) {
+    search(q, gravite, motifs) {
       const brut = plain(q).trim();
       const numero = /^(?:NATINF\s*)?(\d{1,6})$/.exec(brut)?.[1];
       const article = /^(?:ART(?:ICLE)?\.?\s*)?([LRDA]\.?\s?\d[\d-]*|\d+-[\d-]+)$/.exec(brut)?.[1].replace(/[.\s]/g, "");
@@ -50,7 +50,7 @@ function build(file: NatinfFile, veille: VeilleFile): Base {
         .map((t) => { const s = t.length > 3 ? t.replace(/[SX]$/, "") : t; return SYNONYMES[t] ?? SYNONYMES[s] ?? s; });
       const out: { r: Row; s: number }[] = [];
       rows.forEach((r, i) => {
-        if (nature && r[1] !== nature) return;
+        if (gravite && teinte(r[1], r[2]) !== gravite) return;
         if (motifs?.length && !motifs.some((m) => correspond(i, m))) return;
         let s = 1;
         if (numero) {
@@ -86,10 +86,12 @@ export function getBase(): Promise<Base> {
 /** À la première visite, les données arrivent avant le service worker : on les redemande pour qu'il les garde. */
 export async function garderHorsLigne() {
   const b = await getBase();
-  await Promise.all([json("veille.json"), json(`natinf.json?v=${b.veille.natinfPublieLe}`), json("changements.json")]);
+  await Promise.all([json("veille.json"), json(`natinf.json?v=${b.veille.natinfPublieLe}`), json("changements.json"), json("codes.json"), json("dictionnaire.json")]);
 }
 
 export const getChangements = () => json<ChangesFile>("changements.json");
+export const getCodes = () => json<CodesFile>("codes.json");
+export const getDictionnaire = () => json<DicoFile>("dictionnaire.json");
 
 export interface ArticleTexte extends ArticleRef { texte?: Texte; url: string }
 const lienArticle = (a: ArticleRef, t?: Texte) =>
@@ -121,6 +123,10 @@ export async function telechargerTextes(progress: (pct: number) => void) {
   }));
   localStorage.setItem("natinf-textes", new Date().toISOString());
 }
+
+/** Couleur de gravité : contraventions 1 à 4, 5e classe, délit, crime. Sert aussi de filtre dans la recherche. */
+export type Teinte = "c14" | "c5" | "delit" | "crime" | "autre";
+export const teinte = (n: Nature, classe: number): Teinte => (n === "contravention" ? (classe === 5 ? "c5" : "c14") : n);
 
 /** Sigle de nature : C1 à C5 contravention, D délit, K crime. */
 export const sigle = (n: Nature, classe: number) => n === "contravention" ? `C${classe || ""}` : n === "delit" ? "D" : n === "crime" ? "K" : "A";

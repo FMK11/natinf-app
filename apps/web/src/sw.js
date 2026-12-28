@@ -7,9 +7,14 @@ const SANS_VARY = { ignoreVary: true };
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches.open(APP)
-      .then((c) => c.addAll(["./", "manifest.webmanifest", "icon-192.png", ...FILES].map((f) => new Request(f, { cache: "reload" }))))
-      .then(() => self.skipWaiting()),
+      .then((c) => c.addAll(["./", "manifest.webmanifest", ...FILES].map((f) => new Request(f, { cache: "reload" })))),
   );
+});
+
+// La nouvelle version attend l'accord de l'utilisateur, voir src/lib/maj.ts.
+self.addEventListener("message", (e) => {
+  if (e.data?.type === "activer") self.skipWaiting();
+  else if (e.data?.type === "contient") e.ports[0].postMessage(FILES.includes(`assets/${e.data.script}`));
 });
 
 self.addEventListener("activate", (e) => {
@@ -21,11 +26,11 @@ self.addEventListener("activate", (e) => {
 });
 
 /** Réseau d'abord ; au bout de 4 s de réseau faible, la copie locale prend le relais. */
-async function networkFirst(req, cacheName, key = req) {
+async function networkFirst(req, cacheName) {
   const cache = await caches.open(cacheName);
-  const hit = await cache.match(key, SANS_VARY);
+  const hit = await cache.match(req, SANS_VARY);
   const net = fetch(req).then(async (res) => {
-    if (res.ok) await cache.put(key, res.clone());
+    if (res.ok) await cache.put(req, res.clone());
     return res;
   });
   if (!hit) return net;
@@ -53,12 +58,19 @@ async function versioned(req) {
   }
 }
 
+/** Fichier de l'app non préchargé (IA) : gardé dès sa première lecture, pour marcher ensuite hors ligne. */
+async function auPassage(req) {
+  const res = await fetch(req);
+  if (res.ok && new URL(req.url).pathname.includes("/assets/")) await (await caches.open(APP)).put(req, res.clone());
+  return res;
+}
+
 self.addEventListener("fetch", (e) => {
   const { request } = e;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin) return;
-  if (request.mode === "navigate") e.respondWith(networkFirst(request, APP, "./"));
-  else if (url.pathname.endsWith("/data/natinf.json")) e.respondWith(versioned(request));
+  if (request.mode === "navigate") e.respondWith(caches.open(APP).then((c) => c.match("./", SANS_VARY)).then((hit) => hit ?? fetch(request))); // page et scripts toujours de la même version
+  else if (/\/data\/(natinf\.json|vecteurs\.bin)$/.test(url.pathname)) e.respondWith(versioned(request));
   else if (url.pathname.includes("/data/")) e.respondWith(networkFirst(request, DATA));
-  else e.respondWith(caches.match(request, SANS_VARY).then((hit) => hit ?? fetch(request)));
+  else e.respondWith(caches.match(request, SANS_VARY).then((hit) => hit ?? auPassage(request)));
 });

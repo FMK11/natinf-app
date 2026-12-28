@@ -129,7 +129,7 @@ function Connexion({ onOk }: { onOk: () => void }) {
   const [params, setParams] = useSearchParams();
   const creer = params.has("creer");
   return (
-    <div className="dark scene text-foreground rounded-[2rem] p-4 sm:p-14"><div className="verre relative mx-auto max-w-md space-y-7 rounded-[1.75rem] p-5 sm:p-8">
+    <div className="sm:py-10"><div className="panneau mx-auto max-w-md space-y-7 p-5 sm:p-8">
       <div className="space-y-2">
         <h1>{creer ? "Créer un compte" : "Se connecter"}</h1>
         <p className="text-muted-foreground">Un compte sert à signaler une erreur et à suivre la réponse. Tout le reste marche sans.</p>

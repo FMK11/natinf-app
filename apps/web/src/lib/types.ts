@@ -19,3 +19,7 @@ export interface Alerte {
   usages: string[];
 }
 export interface VeilleFile { controleLe: string; natinfPublieLe: string; textesAu: string | null; verifieLe: string; alertes: Alerte[]; pannes?: { source: string; depuis: string }[] }
+
+export interface CodesFile { controleLe: string; codes: { nom: string; modifieLe: string; octets: number; url: string }[] }
+/** `termes` : le mot, puis le nom de sa page sur dictionnaire-juridique.com */
+export interface DicoFile { controleLe: string; majLe: string; termes: [string, string][]; nouveaux: string[] }

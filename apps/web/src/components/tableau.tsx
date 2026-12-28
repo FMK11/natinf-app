@@ -16,13 +16,13 @@ export function Espace({ titre, detail, actions, vues, children }: { titre: stri
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </header>
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
-        <nav aria-label={titre} className="-mx-4 overflow-x-auto [scrollbar-width:none] border-b border-border px-4 sm:mx-0 sm:px-0 lg:sticky lg:top-28 lg:min-h-[26rem] lg:self-start lg:rounded-3xl lg:border-0 lg:bg-panneau lg:p-3 dark:lg:ring-1 dark:lg:ring-border">
+        <nav aria-label={titre} className="-mx-4 overflow-x-auto [scrollbar-width:none] border-b border-border px-4 sm:mx-0 sm:px-0 lg:sticky lg:top-28 lg:min-h-[26rem] lg:self-start lg:panneau lg:p-3">
           <ul className="flex gap-1 lg:flex-col">
             {vues.map(({ id, label, icon: Icon, nombre }) => (
               <li key={id}><Link to={`?vue=${id}`} replace aria-current={vue === id ? "page" : undefined}
-                className="flex h-12 items-center gap-2.5 whitespace-nowrap border-b-2 border-transparent px-3 text-[0.9375rem] font-medium text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:border-or aria-[current=page]:text-foreground lg:h-12 lg:rounded-full lg:px-4 lg:border-0 lg:text-white/75 lg:hover:bg-white/8 lg:hover:text-white lg:aria-[current=page]:bg-or lg:aria-[current=page]:text-or-texte">
+                className="flex h-12 items-center gap-2.5 whitespace-nowrap border-b-2 border-transparent px-3 text-[0.9375rem] font-medium text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:border-accent aria-[current=page]:text-foreground lg:h-12 lg:rounded-full lg:px-4 lg:border-0 lg:hover:bg-muted lg:aria-[current=page]:bg-bouton lg:aria-[current=page]:text-bouton-texte">
                 <Icon className="size-5 max-sm:hidden" strokeWidth={1.75} />{label}
-                {nombre ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--crime) px-1.5 text-xs font-semibold tabular-nums text-(--crime-texte)">{nombre}</span> : null}
+                {nombre ? <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--crime) px-1.5 text-xs font-semibold tabular-nums text-background">{nombre}</span> : null}
               </Link></li>
             ))}
           </ul>
@@ -33,7 +33,7 @@ export function Espace({ titre, detail, actions, vues, children }: { titre: stri
   );
 }
 
-export function Indicateur({ titre, valeur, note, to }: { titre: string; valeur: number; note?: string; to?: string }) {
+export function Indicateur({ titre, valeur, note, to }: { titre: string; valeur: number; note?: ReactNode; to?: string }) {
   const corps = <><span className="block text-sm text-muted-foreground">{titre}</span><span className="mt-2 block text-4xl font-semibold leading-none tracking-tight tabular-nums sm:text-5xl">{valeur.toLocaleString("fr-FR")}</span>{note && <span className="mt-2.5 block text-sm text-muted-foreground">{note}</span>}</>;
   const cls = "panneau block h-full p-4 sm:p-5";
   return <li>{to ? <Link to={to} className={cn(cls, "hover:border-primary/60")}>{corps}</Link> : <div className={cls}>{corps}</div>}</li>;
@@ -68,7 +68,7 @@ export function Courbe({ points, unite }: { points: Point[]; unite: string }) {
     const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (d) { e.preventDefault(); setI((k) => Math.min(n, Math.max(0, (k ?? n) + d))); }
   };
-  const p = i === null ? null : points[i], pas = l < 420 ? 10 : 7;
+  const p = i === null ? null : points[i], pas = n < 10 ? (l < 420 ? 2 : 1) : n > 40 ? (l < 420 ? 30 : 15) : l < 420 ? 10 : 7;
   return (
     <div>
       <div ref={boite} role="img" tabIndex={0} aria-label={`Courbe : ${unite} par jour. Flèches gauche et droite pour lire chaque jour.`} className="relative touch-pan-y rounded-lg" style={{ height: H }}

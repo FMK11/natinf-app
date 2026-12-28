@@ -2,11 +2,26 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { COMPTES_ACTIFS, RESPONSABLE } from "@/lib/compte";
 
-const Bloc = ({ titre, children }: { titre: string; children: ReactNode }) => <section className="space-y-2"><h2>{titre}</h2>{children}</section>;
+const Bloc = ({ id, titre, children }: { id: string; titre: string; children: ReactNode }) => <section id={id} aria-labelledby={`t-${id}`} className="space-y-3"><h2 id={`t-${id}`}>{titre}</h2>{children}</section>;
 const Lien = ({ href, children }: { href: string; children: ReactNode }) => <a className="lien" href={href} target="_blank" rel="noreferrer">{children}</a>;
-const Liste = ({ children }: { children: ReactNode }) => <ul className="list-disc space-y-1 pl-5 marker:text-muted-foreground">{children}</ul>;
+const Liste = ({ children }: { children: ReactNode }) => <ul className="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">{children}</ul>;
 
-/** À tenir à jour avec supabase/schema.sql et supabase/purge.sql : chaque phrase décrit ce que fait réellement l'app. */
+/** Une utilisation des données, avec les mentions exigées par l'article 13 du RGPD. */
+function Usage({ titre, lignes }: { titre: string; lignes: [string, ReactNode][] }) {
+  return (
+    <section className="panneau p-5">
+      <h3 className="font-semibold">{titre}</h3>
+      <dl className="mt-3 divide-y divide-border">
+        {lignes.map(([nom, texte]) => <div key={nom} className="grid gap-x-6 gap-y-0.5 py-2.5 last:pb-0 sm:grid-cols-[8.5rem_1fr]"><dt className="text-sm text-muted-foreground sm:pt-0.5">{nom}</dt><dd>{texte}</dd></div>)}
+      </dl>
+    </section>
+  );
+}
+
+/**
+ * À tenir à jour avec supabase/*.sql, la fonction « repondre » et src/lib/natinfo.ts : chaque phrase décrit ce que fait réellement l'app.
+ * Plan suivi : liste des informations à donner selon la CNIL (RGPD, articles 12 et 13).
+ */
 export function ConfidentialitePage() {
   const contact = RESPONSABLE && (/#\/contact$/.test(RESPONSABLE.contact)
     ? <Link className="lien" to="/contact">formulaire de contact</Link>
@@ -14,70 +29,116 @@ export function ConfidentialitePage() {
     ? <Lien href={RESPONSABLE.contact}>{RESPONSABLE.contact.replace(/^https?:\/\//, "")}</Lien>
     : <a className="lien" href={`mailto:${RESPONSABLE.contact}`}>{RESPONSABLE.contact}</a>);
   return (
-    <article className="max-w-prose space-y-10 text-[0.9375rem] leading-relaxed">
+    <article className="max-w-3xl space-y-10 text-[0.9375rem] leading-relaxed">
       <header className="space-y-2">
-        <h1>Confidentialité</h1>
-        <p className="text-muted-foreground">Ni publicité, ni suivi des visiteurs, ni revente de données. L'app s'utilise sans compte.</p>
+        <h1>Protection des données</h1>
+        <p className="text-muted-foreground">Ce que NAT-INF fait de vos données, au sens du règlement européen (RGPD) et de la loi Informatique et Libertés. À jour du 28 décembre 2026 ; cette date change à chaque modification de la page.</p>
       </header>
 
-      <Bloc titre="Responsable">
-        {RESPONSABLE ? <p>{RESPONSABLE.nom}, joignable à : {contact}</p> : <p>Non renseigné. La création de compte reste fermée tant que cette information manque.</p>}
-      </Bloc>
-
-      <Bloc titre="Sans compte">
+      <Bloc id="bref" titre="En bref">
         <Liste>
-          <li>Vos listes, votre thème et les fiches gardées hors ligne restent sur votre appareil. Effacer les données du site les supprime.</li>
-          <li>Vos recherches ne sont pas envoyées : elles se font sur l'appareil.</li>
-          <li>GitHub, qui héberge le site, enregistre l'adresse IP des visiteurs pour des raisons de sécurité.</li>
-          {COMPTES_ACTIFS && <li>Ouvrir une fiche ajoute 1 au compteur du jour de cette fiche. Ce compteur ne contient ni compte, ni appareil, ni adresse IP. Supabase, qui le reçoit, traite l'adresse IP le temps de la connexion et dans ses journaux techniques.</li>}
+          <li>L'app s'utilise en entier sans compte.</li>
+          <li>Vos recherches, vos listes et les faits que vous décrivez restent sur votre appareil.</li>
+          <li>Ni publicité, ni suivi des visiteurs, ni revente de données.</li>
+          {COMPTES_ACTIFS && <li>Vous pouvez télécharger ou effacer votre compte vous-même, à tout moment.</li>}
         </Liste>
       </Bloc>
 
-      {COMPTES_ACTIFS && <>
-        <Bloc titre="Formulaire de contact">
-          <p>Votre adresse e-mail et votre message servent à vous répondre, notre intérêt légitime (RGPD, art. 6.1.f). Les deux sont nécessaires. Seuls les administrateurs les lisent. La réponse part par Gmail : Google traite alors votre adresse et le texte échangé, y compris hors de l'Union européenne. Ils sont effacés au bout d'un an, ou plus tôt à votre demande.</p>
-        </Bloc>
-        <Bloc titre="Avec un compte">
-          <p>Le compte est facultatif. Il sert seulement à envoyer et suivre des suggestions.</p>
-          <Liste>
-            <li><strong className="font-semibold">Nécessaires :</strong> adresse e-mail, mot de passe (jamais conservé en clair), pseudo, métier. Sans eux, le compte ne peut pas être créé.</li>
-            <li><strong className="font-semibold">Facultatifs :</strong> nom et prénom.</li>
-            <li><strong className="font-semibold">Ajoutés par l'usage :</strong> vos suggestions et leurs réponses, la date de votre dernier passage, l'adresse IP et le navigateur de vos connexions.</li>
-          </Liste>
-          <p>N'écrivez dans une suggestion ni nom, ni plaque, ni élément de procédure.</p>
-        </Bloc>
-        <Bloc titre="Pourquoi nous y sommes autorisés">
-          <Liste>
-            <li>Compte et suggestions : fournir le service que vous demandez (RGPD, art. 6.1.b).</li>
-            <li>Adresse IP et navigateur : protéger les comptes, notre intérêt légitime (RGPD, art. 6.1.f).</li>
-          </Liste>
-        </Bloc>
-        <Bloc titre="Qui y a accès">
-          <Liste>
-            <li>Vous, et les administrateurs de l'app.</li>
-            <li>Supabase, prestataire qui héberge la base dans l'Union européenne. Société américaine, elle peut intervenir depuis un pays hors de l'Union, dans le cadre de <Lien href="https://supabase.com/legal/dpa">son contrat de protection des données</Lien>.</li>
-          </Liste>
-          <p>Aucune décision automatisée n'est prise à partir de vos données.</p>
-        </Bloc>
-        <Bloc titre="Combien de temps">
-          <p>Jusqu'à la suppression du compte, ou 2 ans après votre dernier passage : le compte, le profil et les suggestions sont alors effacés automatiquement.</p>
-        </Bloc>
-      </>}
-
-      <Bloc titre="Chef de prévention">
-        <p>Le lieu, la date et les faits que vous saisissez ne sont ni envoyés ni enregistrés. Ils s'effacent à la fermeture de l'app.</p>
+      <Bloc id="responsable" titre="Qui est responsable">
+        {RESPONSABLE ? <p>{RESPONSABLE.nom} décide de l'utilisation de vos données. Pour toute question ou demande : {contact}.</p> : <p>Non renseigné. La création de compte reste fermée tant que cette information manque.</p>}
       </Bloc>
 
-      <Bloc titre="Cookies">
-        <p>Aucun cookie publicitaire ni de suivi. Le stockage de l'appareil sert uniquement au fonctionnement : thème, listes, hors-ligne{COMPTES_ACTIFS && ", session du compte"}.</p>
+      <Bloc id="usages" titre="Quelles données, pourquoi, combien de temps">
+        <div className="space-y-4">
+          <Usage titre="Consulter l'app" lignes={[
+            ["Données", "Votre adresse IP, transmise par toute connexion à internet."],
+            ["But", "Afficher le site et le protéger contre les attaques."],
+            ["Base légale", "Notre intérêt légitime à fournir un service sûr (art. 6.1.f)."],
+            ["Durée", "Celle des journaux techniques de nos prestataires. Nous n'y ajoutons rien."],
+            ...(COMPTES_ACTIFS ? [["Compteur", "Ouvrir une fiche ajoute 1 au total du jour de cette fiche. Ce total ne contient ni compte, ni appareil, ni adresse IP : il ne permet pas de vous reconnaître."] as [string, string]] : []),
+          ]} />
+          {COMPTES_ACTIFS && <>
+            <Usage titre="Nous écrire" lignes={[
+              ["Données", "Votre adresse e-mail, votre message, la date et notre réponse."],
+              ["But", "Vous répondre."],
+              ["Base légale", "Notre intérêt légitime à répondre aux messages reçus (art. 6.1.f)."],
+              ["Obligatoire", "L'adresse et le message. Sans eux, nous ne pouvons pas répondre."],
+              ["Durée", "Un an dans l'app, puis effacement automatique. La réponse envoyée reste dans la messagerie Gmail de l'app jusqu'à son effacement, que vous pouvez demander."],
+            ]} />
+            <Usage titre="Avoir un compte et proposer des améliorations" lignes={[
+              ["Données", "Adresse e-mail, mot de passe (jamais conservé en clair), pseudo, métier, suggestions et réponses reçues, date de votre dernier passage. Nom et prénom si vous le souhaitez."],
+              ["But", "Vous connecter, recevoir vos suggestions et vous montrer leur suite."],
+              ["Base légale", "Le service que vous demandez en créant le compte (art. 6.1.b)."],
+              ["Obligatoire", "Adresse, mot de passe, pseudo et métier. Sans eux, le compte ne peut pas être créé."],
+              ["Durée", "Jusqu'à la suppression du compte, ou deux ans après votre dernier passage. Tout est alors effacé automatiquement."],
+            ]} />
+            <Usage titre="Protéger les comptes" lignes={[
+              ["Données", "Adresse IP et navigateur de vos connexions."],
+              ["But", "Repérer et bloquer les accès frauduleux."],
+              ["Base légale", "Notre intérêt légitime à sécuriser les comptes (art. 6.1.f)."],
+              ["Durée", "Tant que la session existe, et au plus tard jusqu'à la suppression du compte. Les journaux techniques suivent la durée fixée par Supabase."],
+            ]} />
+          </>}
+        </div>
+        <p>Aucune décision automatisée ni aucun profilage n'est fait à partir de vos données.</p>
       </Bloc>
 
-      <Bloc titre="Vos droits">
-        {COMPTES_ACTIFS && <p>Dans <Link className="lien" to="/compte">votre compte</Link>, vous pouvez corriger votre profil, télécharger vos données et supprimer votre compte.</p>}
-        <p>Vous pouvez aussi demander l'accès, la rectification, l'effacement, la limitation ou la portabilité de vos données, et vous opposer aux traitements fondés sur l'intérêt légitime{contact && <>, par ce moyen : {contact}</>}. Réponse sous un mois.</p>
-        <p>En cas de désaccord, vous pouvez saisir la <Lien href="https://www.cnil.fr/fr/plaintes">CNIL</Lien>.</p>
+      <Bloc id="appareil" titre="Ce qui reste sur votre appareil">
+        <Liste>
+          <li><strong className="font-semibold">Recherches :</strong> elles se font sur l'appareil et ne sont pas envoyées.</li>
+          <li><strong className="font-semibold">Recherche par IA :</strong> le modèle tourne sur l'appareil. Les faits décrits ne sont ni envoyés ni enregistrés, et s'effacent à la fermeture de l'app.</li>
+          <li><strong className="font-semibold">Chef de prévention :</strong> le lieu, la date et les faits saisis s'effacent aussi à la fermeture.</li>
+          <li><strong className="font-semibold">Enregistrés sur l'appareil :</strong> vos listes, votre thème, les fiches, mémentos et textes gardés hors ligne, les codes déjà ouverts{COMPTES_ACTIFS && ", la session de votre compte"}.</li>
+        </Liste>
+        <p>L'app n'utilise aucun cookie publicitaire ni de mesure d'audience. Ce stockage est nécessaire à son fonctionnement et ne demande donc pas votre accord. Effacer les données du site dans votre navigateur le supprime.</p>
       </Bloc>
-      <p className="text-muted-foreground">Mise à jour le 28 décembre 2026</p>
+
+      <Bloc id="destinataires" titre="Qui reçoit des données">
+        <Liste>
+          {COMPTES_ACTIFS && <li><strong className="font-semibold">Les administrateurs de l'app</strong> lisent les messages, les profils et les suggestions.</li>}
+          <li><strong className="font-semibold">GitHub</strong> héberge le site et enregistre l'adresse IP des visiteurs pour la sécurité.</li>
+          {COMPTES_ACTIFS && <>
+            <li><strong className="font-semibold">Supabase</strong> héberge, dans l'Union européenne, les comptes, les messages, les compteurs et les mémentos.</li>
+            <li><strong className="font-semibold">Google (Gmail)</strong> achemine nos réponses à vos messages.</li>
+          </>}
+          <li><strong className="font-semibold">natinfo.app</strong> reçoit votre adresse IP et le numéro de la fiche quand vous l'ouvrez, pour afficher sa rédaction détaillée. Ajouter une fiche à une liste demande aussi les autres fiches de cette liste. La copie reste 30 jours sur votre appareil.</li>
+          <li><strong className="font-semibold">Hugging Face</strong> reçoit votre adresse IP si vous téléchargez le modèle de recherche par IA.</li>
+          <li><strong className="font-semibold">Les sites que vous ouvrez</strong> depuis l'app, comme Légifrance, codes.droit.org ou dictionnaire-juridique.com, appliquent leurs propres règles.</li>
+        </Liste>
+      </Bloc>
+
+      <Bloc id="hors-ue" titre="Données hors de l'Union européenne">
+        <p>GitHub{COMPTES_ACTIFS && ", Google, Supabase"} et Hugging Face ont des activités aux États-Unis ou y sont établis : des données peuvent y être traitées.</p>
+        <Liste>
+          <li>GitHub s'appuie sur les clauses types de la Commission européenne et sur le cadre de protection des données entre l'Union et les États-Unis : <Lien href="https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement">sa déclaration</Lien>.</li>
+          {COMPTES_ACTIFS && <>
+            <li>Supabase s'engage par les mêmes clauses types : <Lien href="https://supabase.com/legal/dpa">son contrat de protection des données</Lien>.</li>
+            <li>Google décrit ses garanties dans <Lien href="https://policies.google.com/privacy/frameworks?hl=fr">ses règles sur les transferts</Lien>.</li>
+          </>}
+          <li>Le téléchargement depuis Hugging Face est facultatif : <Lien href="https://huggingface.co/privacy">ses règles</Lien>.</li>
+        </Liste>
+      </Bloc>
+
+      <Bloc id="securite" titre="Comment elles sont protégées">
+        <p>Les échanges sont chiffrés (HTTPS).{COMPTES_ACTIFS && " La base vérifie les droits à chaque demande : vous n'accédez qu'à votre profil et à vos suggestions, et seuls les administrateurs lisent les messages."}</p>
+        {COMPTES_ACTIFS && <p>N'écrivez dans un message ou une suggestion ni nom, ni plaque, ni élément de procédure : l'app n'est pas prévue pour les recevoir.</p>}
+      </Bloc>
+
+      <Bloc id="droits" titre="Vos droits">
+        <Liste>
+          <li><strong className="font-semibold">Accès :</strong> savoir ce que nous avons sur vous et en recevoir une copie.</li>
+          <li><strong className="font-semibold">Rectification :</strong> corriger une donnée fausse.</li>
+          <li><strong className="font-semibold">Effacement :</strong> faire supprimer vos données.</li>
+          <li><strong className="font-semibold">Limitation :</strong> geler leur utilisation le temps d'une vérification.</li>
+          <li><strong className="font-semibold">Opposition :</strong> refuser les utilisations fondées sur notre intérêt légitime.</li>
+          {COMPTES_ACTIFS && <li><strong className="font-semibold">Portabilité :</strong> récupérer les données de votre compte dans un fichier réutilisable.</li>}
+          <li><strong className="font-semibold">Après votre décès :</strong> laisser des consignes sur le sort de vos données.</li>
+        </Liste>
+        {COMPTES_ACTIFS && <p>Dans <Link className="lien" to="/compte">votre compte</Link>, vous pouvez corriger votre profil, télécharger vos données et supprimer le compte sans nous écrire.</p>}
+        <p>Pour le reste, {contact ? <>écrivez par ce moyen : {contact}</> : "le contact sera indiqué ici"}. C'est gratuit et vous aurez une réponse sous un mois. Nous ne demandons une preuve d'identité qu'en cas de doute sérieux.</p>
+        <p>Si la réponse ne vous convient pas, vous pouvez <Lien href="https://www.cnil.fr/fr/plaintes">adresser une plainte à la CNIL</Lien>.</p>
+      </Bloc>
+
     </article>
   );
 }

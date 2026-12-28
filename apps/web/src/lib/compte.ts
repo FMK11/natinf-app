@@ -1,3 +1,4 @@
+import type { Memento } from "@/data/contenus";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -25,6 +26,7 @@ const MESSAGES: [RegExp, string][] = [
   [/already registered/i, "Un compte existe déjà avec cette adresse"],
   [/not confirmed/i, "Adresse non confirmée : ouvrez le lien reçu par e-mail"],
   [/password should be/i, "Mot de passe trop court"],
+  [/row-level security/i, "Modification refusée : compte administrateur requis"],
   [/profils_pseudo_key|duplicate key/i, "Ce pseudo est déjà pris"],
   [/trop de messages/i, "Trop de messages reçus, réessayez dans une heure"],
   [/messages_email_check/i, "Adresse e-mail incorrecte"],
@@ -86,7 +88,35 @@ export async function moderer(id: number, status: Statut, reponse: string | null
   const rows = check(await (await sb()).from("suggestions").update({ status, reponse }).eq("id", id).select("id"));
   if (!rows?.length) throw new Error("Modification refusée : compte administrateur requis");
 }
-export async function tableau() { return check(await (await sb()).rpc("tableau_admin")) as Tableau; }
+/** Avant le passage de mementos.sql dans Supabase, seule la période de 30 jours existe. */
+export async function tableau(jours: number): Promise<Tableau & { fixe?: boolean }> {
+  const c = await sb(), r = await c.rpc("tableau_periode", { p_jours: jours });
+  if (r.error?.code === "PGRST202") return { ...(check(await c.rpc("tableau_admin")) as Tableau), fixe: true };
+  return check(r) as Tableau;
+}
+
+interface LigneMemento { id: string; titre: string; sous_titre: string; natinfs: number[] }
+/** Lecture publique, sans charger la bibliothèque des comptes. `null` : pas de base, ou table pas encore créée. */
+export async function lireMementos(): Promise<Memento[] | null> {
+  if (!COMPTES_ACTIFS) return null;
+  const r = await fetch(`${URL_}/rest/v1/mementos?select=id,titre,sous_titre,natinfs&order=ordre,titre`, { headers: { apikey: KEY! } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("Mémentos indisponibles");
+  return ((await r.json()) as LigneMemento[]).map((m) => ({ id: m.id, title: m.titre, subtitle: m.sous_titre, natinfs: m.natinfs }));
+}
+const REFUS = "Modification refusée : compte administrateur requis";
+export async function enregistrerMemento(m: Memento, ordre: number, nouveau: boolean) {
+  const t = (await sb()).from("mementos"), champs = { titre: m.title, sous_titre: m.subtitle, natinfs: m.natinfs, ordre };
+  const rows = check(await (nouveau ? t.insert({ id: m.id, ...champs }).select("id") : t.update(champs).eq("id", m.id).select("id")));
+  if (!rows?.length) throw new Error(REFUS);
+}
+export async function ordonnerMementos(ids: string[]) {
+  const c = await sb();
+  for (const r of await Promise.all(ids.map((id, ordre) => c.from("mementos").update({ ordre }).eq("id", id).select("id")))) if (!check(r)?.length) throw new Error(REFUS);
+}
+export async function supprimerMemento(id: string) {
+  if (!check(await (await sb()).from("mementos").delete().eq("id", id).select("id"))?.length) throw new Error(REFUS);
+}
 export interface Message { id: number; email: string; message: string; created_at: string; reponse?: string | null; repondu_le?: string | null }
 export async function envoyerMessage(email: string, message: string) {
   const { error } = await (await sb()).rpc("envoyer_message", { p_email: email, p_message: message });

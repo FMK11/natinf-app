@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { LayoutDashboard, Mail, MessageSquareText } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight, CircleCheck, LayoutDashboard, Mail, MessageSquareText, NotebookText } from "lucide-react";
 import { Cartouche, Etat } from "@/components/commun";
-import { Champ, Formulaire, val } from "@/components/formulaire";
+import { Champ, Formulaire, Segments, val } from "@/components/formulaire";
 import { Carte, Courbe, Espace, Indicateur, Indicateurs, Vide } from "@/components/tableau";
+import { disparus, MementosAdmin } from "@/components/mementos-admin";
 import { demander } from "@/components/dialogue";
 import { Button } from "@/components/ui/button";
 import { effacerMessage, messagesRecus, moderer, repondreMessage, tableau, toutesSuggestions, type Message, type Statut, type Suggestion } from "@/lib/compte";
-import { dateFr } from "@/lib/data";
+import { dateFr, getCodes, getDictionnaire, teinte, type Teinte } from "@/lib/data";
 import { useAsync, useBase } from "@/lib/hooks";
+import { useMementos } from "@/lib/mementos";
 import { useSession } from "@/lib/session";
 import { STATUTS } from "./AccountPage";
 
@@ -28,8 +30,9 @@ function Panneau({ majEntete }: { majEntete: () => void }) {
       { id: "ensemble", label: "Vue d'ensemble", icon: LayoutDashboard },
       { id: "messages", label: "Messages", icon: Mail, nombre: aRepondre.length },
       { id: "suggestions", label: "Suggestions", icon: MessageSquareText, nombre: enAttente.length },
+      { id: "mementos", label: "Mémentos", icon: NotebookText },
     ]}>
-      {(vue) => vue === "messages" ? (messages.data ? (
+      {(vue) => vue === "mementos" ? <MementosAdmin /> : vue === "messages" ? (messages.data ? (
         messages.data.length
           ? <ul className="space-y-3">{messages.data.map((m) => <Fil key={m.id} m={m} onOk={() => { messages.reload(); majEntete(); }} />)}</ul>
           : <div className="panneau"><Vide>Aucun message. Vous recevrez un e-mail quand quelqu'un écrira.</Vide></div>
@@ -44,52 +47,118 @@ function Panneau({ majEntete }: { majEntete: () => void }) {
 
 const nb = (n: number) => n.toLocaleString("fr-FR");
 
+const PERIODES = [["7", "7 jours"], ["30", "30 jours"], ["90", "90 jours"]] as const;
+const FAMILLES: [Teinte, string][] = [["crime", "Crimes"], ["delit", "Délits"], ["c5", "5e classe"], ["c14", "Classes 1 à 4"], ["autre", "Autres"]];
+
 function Ensemble({ messages, suggestions }: { messages: Message[]; suggestions: Suggestion[] }) {
-  const { data: t, ...etat } = useAsync(tableau, []);
+  const [jours, setJours] = useState<"7" | "30" | "90">("30");
+  const { data: t, ...etat } = useAsync(() => tableau(Number(jours)), [jours]);
   const { data: base } = useBase();
   if (!t) return <Etat {...etat} />;
-  const max = t.top[0]?.total ?? 1;
+  const duree = t.fixe ? "30" : jours, max = t.top[0]?.total ?? 1;
+  const familles = base && FAMILLES.map(([id, nom]) => ({ id, nom, total: t.top.reduce((s, x) => { const f = base.get(x.natinf); return s + ((f ? teinte(f.nature, f.classe) : "autre") === id ? x.total : 0); }, 0) })).filter((f) => f.total);
+  const vues = familles?.reduce((s, f) => s + f.total, 0) ?? 0;
   return (
     <div className="space-y-4">
-      <Indicateurs>
-        <Indicateur titre="Messages à traiter" valeur={messages.length} note={messages.length ? `Le plus ancien : ${dateFr(messages[messages.length - 1].created_at)}` : "Tout est traité"} to="?vue=messages" />
-        <Indicateur titre="Suggestions en attente" valeur={suggestions.length} note={`${nb(t.suggestions)} reçue${t.suggestions > 1 ? "s" : ""} au total`} to="?vue=suggestions" />
-        <Indicateur titre="Comptes" valeur={t.comptes} note={t.comptes_recents === undefined ? undefined : `${nb(t.comptes_recents)} créé${t.comptes_recents > 1 ? "s" : ""} en 30 jours`} />
-        <Indicateur titre="Fiches vues en 30 jours" valeur={t.consultations} note={t.consultations_avant === undefined ? undefined : `${nb(t.consultations_avant)} les 30 jours d'avant`} />
-      </Indicateurs>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Carte titre="Fiches vues par jour">
-          {!t.jours ? <Vide>Relancez contact.sql dans Supabase pour afficher la courbe</Vide> : t.consultations ? <Courbe points={t.jours} unite="fiches vues" /> : <Vide>Aucune fiche vue depuis 30 jours</Vide>}
-        </Carte>
-        <Carte titre="Fiches les plus vues">
-          {t.top.length ? (
-            <ol className="space-y-1">
-              {t.top.slice(0, 6).map((x) => { const f = base?.get(x.natinf); return (
-                <li key={x.natinf}><Link to={`/infraction/${x.natinf}`} className="-mx-2 flex items-center gap-3 rounded-lg p-2 hover:bg-muted">
-                  <Cartouche n={x.natinf} nature={f?.nature ?? "autre"} classe={f?.classe ?? 0} />
-                  <span className="min-w-0 flex-1 space-y-1.5"><span className="libelle block truncate leading-tight">{f?.qualification}</span><span className="block h-1 rounded-sm bg-muted"><span className="block h-full rounded-sm bg-primary" style={{ width: `${(x.total / max) * 100}%` }} /></span></span>
-                  <span className="w-8 text-right text-sm font-medium tabular-nums">{nb(x.total)}</span>
-                </Link></li>
-              ); })}
-            </ol>
-          ) : <Vide>Aucune fiche vue depuis 30 jours</Vide>}
-        </Carte>
+      <ATraiter messages={messages} suggestions={suggestions} />
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <h2>Activité</h2>
+        {t.fixe ? <p className="text-sm text-muted-foreground">Collez mementos.sql dans Supabase pour choisir la période</p> : <Segments label="Période" value={jours} onChange={setJours} options={PERIODES} className="w-full sm:w-80" />}
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Carte titre="Derniers messages" lien={messages.length > 0 && <Link className="lien text-sm" to="?vue=messages">Répondre</Link>}>
-          {messages.length ? <ul className="divide-y divide-border">{messages.slice(0, 4).map((m) => <Ligne key={m.id} qui={m.email} date={m.created_at} texte={m.message} />)}</ul> : <Vide>Aucun message en attente</Vide>}
-        </Carte>
-        <Carte titre="Dernières suggestions" lien={suggestions.length > 0 && <Link className="lien text-sm" to="?vue=suggestions">Traiter</Link>}>
-          {suggestions.length ? <ul className="divide-y divide-border">{suggestions.slice(0, 4).map((x) => <Ligne key={x.id} qui={x.profils?.pseudo ?? ""} date={x.created_at} texte={x.message} />)}</ul> : <Vide>Aucune suggestion en attente</Vide>}
-        </Carte>
+      <div className={`space-y-4 transition-opacity duration-150 ${etat.loading ? "opacity-60" : ""}`} aria-busy={etat.loading}>
+        <Indicateurs>
+          <Indicateur titre="Fiches vues" valeur={t.consultations} note={t.consultations_avant === undefined ? undefined : <Variation maintenant={t.consultations} avant={t.consultations_avant} jours={duree} />} />
+          <Indicateur titre="Fiches vues par jour" valeur={Math.round(t.consultations / Number(duree))} note="En moyenne" />
+          <Indicateur titre="Comptes" valeur={t.comptes} note={t.comptes_recents === undefined ? undefined : `${nb(t.comptes_recents)} créé${t.comptes_recents > 1 ? "s" : ""} en ${duree} jours`} />
+          <Indicateur titre="Suggestions reçues" valeur={t.suggestions} note="Depuis le début" to="?vue=suggestions" />
+        </Indicateurs>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Carte titre="Fiches vues par jour">
+            {!t.jours ? <Vide>Relancez contact.sql dans Supabase pour afficher la courbe</Vide> : t.consultations ? <Courbe key={t.jours.length} points={t.jours} unite="fiches vues" /> : <Vide>Aucune fiche vue sur cette période</Vide>}
+          </Carte>
+          <Carte titre="Fiches les plus vues">
+            {t.top.length ? (
+              <ol className="space-y-1">
+                {t.top.slice(0, 6).map((x) => { const f = base?.get(x.natinf); return (
+                  <li key={x.natinf}><Link to={`/infraction/${x.natinf}`} className="-mx-2 flex items-center gap-3 rounded-lg p-2 hover:bg-muted">
+                    <Cartouche n={x.natinf} nature={f?.nature ?? "autre"} classe={f?.classe ?? 0} />
+                    <span className="min-w-0 flex-1 space-y-1.5"><span className="libelle block truncate leading-tight">{f?.qualification}</span><span className="block h-1 rounded-sm bg-muted"><span className="block h-full rounded-sm bg-primary" style={{ width: `${(x.total / max) * 100}%` }} /></span></span>
+                    <span className="w-8 text-right text-sm font-medium tabular-nums">{nb(x.total)}</span>
+                  </Link></li>
+                ); })}
+              </ol>
+            ) : <Vide>Aucune fiche vue sur cette période</Vide>}
+          </Carte>
+        </div>
+        <div className="grid gap-4 xl:grid-cols-2">
+          <Carte titre="Gravité des fiches vues">
+            {familles?.length ? (
+              <dl className="space-y-3">
+                {familles.map((f) => { const part = Math.round((f.total / vues) * 100); return (
+                  <div key={f.id} data-teinte={f.id} className="space-y-1.5">
+                    <div className="flex justify-between gap-4 text-sm"><dt>{f.nom}</dt><dd className="tabular-nums text-muted-foreground"><span className="font-medium text-foreground">{part || "<1"} %</span> ({nb(f.total)})</dd></div>
+                    <span className="block h-1.5 rounded-sm bg-muted"><span className="block h-full rounded-sm bg-(--teinte)" style={{ width: `${Math.max(part, 1)}%` }} /></span>
+                  </div>
+                ); })}
+                {t.fixe && <p className="text-sm text-muted-foreground">Sur les 10 fiches les plus vues</p>}
+              </dl>
+            ) : <Vide>Aucune fiche vue sur cette période</Vide>}
+          </Carte>
+          <Sources />
+        </div>
       </div>
     </div>
   );
 }
 
-const Ligne = ({ qui, date, texte }: { qui: string; date: string; texte: string }) => (
-  <li className="space-y-0.5 py-3 first:pt-0 last:pb-0"><p className="flex items-baseline justify-between gap-4"><span className="min-w-0 truncate font-medium">{qui}</span><span className="shrink-0 text-sm text-muted-foreground">{dateFr(date)}</span></p><p className="truncate text-sm text-muted-foreground">{texte}</p></li>
-);
+function Variation({ maintenant, avant, jours }: { maintenant: number; avant: number; jours: string }) {
+  if (!avant) return <>Rien sur les {jours} jours d'avant</>;
+  const v = Math.round((maintenant / avant - 1) * 100), Fleche = v < 0 ? ArrowDownRight : ArrowUpRight;
+  return <span className="flex items-center gap-1">{v !== 0 && <Fleche className="size-4 shrink-0" aria-hidden="true" />}<span>{v ? `${v > 0 ? "+" : "−"}${nb(Math.abs(v))} %` : "Stable"} sur les {jours} jours d'avant</span></span>;
+}
+
+/** Tout ce qui attend une action de l'administrateur, au même endroit. */
+function ATraiter({ messages, suggestions }: { messages: Message[]; suggestions: Suggestion[] }) {
+  const { data: base } = useBase();
+  const { items } = useMementos();
+  const casses = base ? items.filter((m) => disparus(m, base).length) : [];
+  const alertes = base?.veille.alertes.length ?? 0, pannes = base?.veille.pannes ?? [];
+  const taches = [
+    messages.length && { to: "?vue=messages", titre: `${messages.length} message${messages.length > 1 ? "s" : ""} sans réponse`, detail: `Le plus ancien : ${dateFr(messages[messages.length - 1].created_at)}` },
+    suggestions.length && { to: "?vue=suggestions", titre: `${suggestions.length} suggestion${suggestions.length > 1 ? "s" : ""} à traiter`, detail: suggestions[0].message },
+    casses.length && { to: "?vue=mementos", titre: `${casses.length} mémento${casses.length > 1 ? "s" : ""} avec un code retiré`, detail: casses.map((m) => m.title).join(", ") },
+    alertes && { to: "/sources", titre: `${alertes} texte${alertes > 1 ? "s" : ""} ou code${alertes > 1 ? "s" : ""} à relire`, detail: "Une source officielle a changé depuis la dernière relecture" },
+    pannes.length && { to: "/sources", titre: `Source muette : ${pannes.map((p) => p.source).join(", ")}`, detail: `Depuis le ${dateFr(pannes[0].depuis)}` },
+  ].filter((x) => !!x);
+  return (
+    <Carte titre="À traiter">
+      {taches.length ? (
+        <ul className="divide-y divide-border">
+          {taches.map((x) => <li key={x.titre}><Link to={x.to} className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 hover:bg-muted"><span className="min-w-0 flex-1"><span className="block font-medium">{x.titre}</span><span className="block truncate text-sm text-muted-foreground">{x.detail}</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" /></Link></li>)}
+        </ul>
+      ) : <p className="flex items-center gap-2 text-ok"><CircleCheck className="size-5 shrink-0" />Tout est traité</p>}
+    </Carte>
+  );
+}
+
+/** Date de chaque source : montre d'un coup d'œil si le contrôle de nuit a tourné. */
+function Sources() {
+  const { data: base } = useBase();
+  const { data: codes } = useAsync(getCodes, []), { data: dico } = useAsync(getDictionnaire, []);
+  const v = base?.veille;
+  const lignes: [string, string | null | undefined, string][] = [
+    ["Fichier NATINF", v?.controleLe, v ? `Publié le ${dateFr(v.natinfPublieLe)}` : ""],
+    ["Codes en PDF", codes?.controleLe, codes ? `${codes.codes.length} codes` : ""],
+    ["Dictionnaire juridique", dico?.controleLe, dico ? `${nb(dico.termes.length)} termes` : ""],
+  ];
+  return (
+    <Carte titre="Contrôle des sources" lien={<Link className="lien text-sm" to="/sources">Détail</Link>}>
+      <dl className="divide-y divide-border">
+        {lignes.map(([nom, le, detail]) => <div key={nom} className="flex items-baseline justify-between gap-4 py-3 first:pt-0"><dt><span className="block font-medium">{nom}</span><span className="block text-sm text-muted-foreground">{detail}</span></dt><dd className="shrink-0 text-sm text-muted-foreground">{le ? `Contrôlé le ${dateFr(le)}` : "Indisponible"}</dd></div>)}
+      </dl>
+    </Carte>
+  );
+}
 
 /** Un message reçu et sa réponse, envoyée par e-mail au visiteur. */
 function Fil({ m, onOk }: { m: Message; onOk: () => void }) {
