@@ -13,6 +13,7 @@ import { exporter } from "@/lib/exports";
 import { useAsync, useBase } from "@/lib/hooks";
 import { getUserLists, toggleInList } from "@/lib/lists";
 import { mesures, regles, type Statut } from "@/lib/mesures";
+import { controles, forfaitaire, noteSure, type Controle } from "@/lib/route";
 import { copierListe, getRedaction, type Redaction } from "@/lib/natinfo";
 import { REGLES_GENERALES } from "@/lib/peines";
 import { parseRefs } from "@/lib/articles";
@@ -217,19 +218,27 @@ function SourceOfficielle({ d, base, jour, cle, children }: { d: Infraction; bas
 }
 
 const TEINTES: Record<Statut, string> = { oui: "c14", possible: "c14", verifier: "c5", non: "abroge" };
-const refArticle = (cle: string) => cle.replace("C.P.P:", "art. ").replace("C.ROUTE:", "art. ").replace(/([LRD])(\d)/, "$1. $2") + (cle.startsWith("C.ROUTE") ? " code de la route" : " CPP");
+const refArticle = (cle: string) => cle.replace("C.P.P:", "art. ").replace("C.ROUTE:", "art. ").replace("C.PENAL:", "art. ").replace(/([LRD])(\d)/, "$1. $2") + (cle.startsWith("C.ROUTE") ? " code de la route" : cle.startsWith("C.PENAL") ? " code pénal" : " CPP");
 const Ligne = ({ nom, detail, article, children }: { nom: string; detail: ReactNode; article?: string; children?: ReactNode }) => (
   <li className="grid gap-x-4 gap-y-1.5 px-5 py-3.5 sm:grid-cols-[12rem_7rem_1fr] sm:items-baseline sm:px-6">
     <span className="font-semibold">{nom}</span><span>{children}</span>
     <span className="text-sm leading-relaxed text-muted-foreground">{detail}{article && <span className="whitespace-nowrap"> ({refArticle(article)})</span>}</span>
   </li>
 );
-const statutControle = (v: string) => (/^oblig|^oui|^imm[ée]diat/i.test(v) ? "delit" : /^non|^aucun|^0$/i.test(v) ? "abroge" : /possib|facult/i.test(v) ? "c14" : "c5");
+
+/** Ligne tirée d'un article : sa phrase est citée telle quelle, entre guillemets. */
+const Officiel = ({ c }: { c: Controle }) => (
+  <Ligne nom={c.nom} detail={<>{c.detail}{c.detail && c.citation && ". "}{c.citation && <q>{c.citation.replace(/\s*[.;]$/, "")}</q>}</>} article={c.article}><span className="etiquette" data-teinte={c.statut === "oui" ? "delit" : TEINTES[c.statut]}>{c.mot}</span></Ligne>
+);
 
 /** Ce que l'infraction permet : couleur et mot, avec l'article qui le fonde. */
 function Mesures({ d, base, peine, r }: { d: Infraction; base: Base; peine: ReturnType<typeof usePeine>; r?: Redaction }) {
-  const textes = useAsync(() => getTextesParCle(["C.P.P:706-55", "C.ROUTE:R121-6"]), []).data;
-  if (d.nature === "autre" || peine === undefined || !textes) return null;
+  const textes = useAsync(() => getTextesParCle(["C.P.P:706-55", "C.ROUTE:R121-6", "C.ROUTE:L232-3"]), []).data;
+  const cites = useAsync(() => getTextes(`${d.definition} ${d.repression}`), [d.natinf]).data;
+  if (d.nature === "autre" || peine === undefined || !textes || !cites) return null;
+  const points = Number(r?.controles.find(([nom]) => /points/i.test(nom))?.[1]) || undefined;
+  const lus = [...cites, textes[2]].map((a) => ({ key: a.key, texte: a.texte?.texte ?? "" })), route = controles(d, lus, points), afd = forfaitaire(d, lus);
+  const notes = [r?.observations, r?.mesures].map((t) => noteSure(t ?? "")).filter(Boolean);
   const liste = mesures(d, peine?.peine, { adn: textes[0]?.texte?.texte, sansInterception: textes[1]?.texte?.texte });
   const refus = d.nature === "delit" || d.nature === "crime" ? ([[25639, "Refus des relevés signalétiques", "Empreintes et photographies"], [23955, "Refus du prélèvement externe", "Comparaison avec les traces relevées"]] as const).filter(([n]) => base.get(n)) : [];
   return (
@@ -238,6 +247,7 @@ function Mesures({ d, base, peine, r }: { d: Infraction; base: Base; peine: Retu
       <div className="panneau overflow-hidden">
         <ul className="divide-y divide-border">
           {liste.map((m) => <Ligne key={m.nom} nom={m.nom} detail={m.detail} article={m.article}><span className="etiquette" data-teinte={TEINTES[m.statut]}>{m.mot}</span></Ligne>)}
+          {afd && <Officiel c={afd} />}
           {regles(d).map(([nom, detail, article]) => <Ligne key={nom} nom={nom} detail={<span className="text-foreground">{detail}</span>} article={article} />)}
         </ul>
       </div>
@@ -251,12 +261,18 @@ function Mesures({ d, base, peine, r }: { d: Infraction; base: Base; peine: Retu
           <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground sm:px-6">Un an d'emprisonnement et 15 000 € d'amende (art. 55-1 CPP). Prévenir la personne avant de constater le refus.</p>
         </Repli>
       )}
-      {r && (r.controles.length > 0 || r.observations || r.mesures) && (
+      {route.length > 0 && (
         <div className="panneau overflow-hidden">
-          <h3 className="border-b border-border px-5 py-3 font-semibold sm:px-6">Contrôles et points à retenir</h3>
-          {r.controles.length > 0 && <ul className="grid gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-2 sm:px-6">{r.controles.map(([nom, v]) => <li key={nom} className="flex items-center justify-between gap-3 text-sm"><span>{nom}</span><span className="etiquette" data-teinte={/points/i.test(nom) ? "delit" : statutControle(v)}>{/points/i.test(nom) && /^\d+$/.test(v) ? `${v} point${Number(v) > 1 ? "s" : ""}` : v.charAt(0).toUpperCase() + v.slice(1)}</span></li>)}</ul>}
-          {[r.observations, r.mesures].filter(Boolean).map((t) => <p key={t} className="max-w-[80ch] whitespace-pre-line border-t border-border px-5 py-4 text-sm leading-relaxed sm:px-6">{t}</p>)}
+          <h3 className="border-b border-border px-5 py-3 font-semibold sm:px-6">Contrôles routiers</h3>
+          <ul className="divide-y divide-border">
+            {route.map((c) => <Officiel key={c.nom} c={c} />)}
+          </ul>
         </div>
+      )}
+      {notes.length > 0 && (
+        <Repli titre="Notes pratiques" note="À confirmer dans les textes">
+          {notes.map((t) => <p key={t} className="max-w-[80ch] whitespace-pre-line px-5 py-4 text-sm leading-relaxed sm:px-6 [&+p]:border-t [&+p]:border-border">{t}</p>)}
+        </Repli>
       )}
     </section>
   );

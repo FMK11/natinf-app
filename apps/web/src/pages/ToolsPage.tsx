@@ -1,4 +1,4 @@
-import { FileText } from "lucide-react";
+import { ChevronDown, FileText } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router-dom";
 import { ARevoir, Article, Cartouche, Etat, Liens, Retour } from "@/components/commun";
@@ -8,10 +8,12 @@ import { SOURCES, type Outil } from "@/data/outils";
 import { ACTION, PEINE, calculAlcool, calculVitesse, finGardeAVue, finPrescription, finRecours, plusJours, type Conducteur, type Mesure, type Radar, type Recours } from "@/lib/calculs";
 import { AMENDE_MAX, dateFr, getTextesParCle } from "@/lib/data";
 import { useAsync, useBase } from "@/lib/hooks";
+import { alinea, AVEC_TELEPHONE, codesDe, TELEPHONE } from "@/lib/route";
 
 const OUTILS: Record<Outil, { titre: string; detail: string; ecran: () => ReactNode }> = {
   vitesse: { titre: "Excès de vitesse", detail: "Marge du radar, code NATINF, points et rétention", ecran: () => <Vitesse /> },
   alcoolemie: { titre: "Alcoolémie", detail: "Marge de l'éthylomètre, seuils et code NATINF", ecran: () => <Alcool /> },
+  retention: { titre: "Rétention du permis", detail: "Quand le permis est retenu, par qui, et la suite", ecran: () => <Retention /> },
   amendes: { titre: "Amendes", detail: "Montants par classe de contravention", ecran: () => <Amendes /> },
   prescription: { titre: "Prescription", detail: "Dernier jour pour poursuivre ou exécuter la peine", ecran: () => <Prescriptions /> },
   delais: { titre: "Délais de procédure", detail: "Garde à vue, recours, amende forfaitaire, détention", ecran: () => <Delais /> },
@@ -288,6 +290,65 @@ const ACTES: Record<string, { label: string; lignes: [string, string][] }> = {
     ["Mineur", "Procureur informé dès le début de la rétention, assistance du représentant légal sauf impossibilité (art. 78-3)"],
   ] },
 };
+
+/** Cas de l'article L. 224-1, I. `adjoint` : III du même article. `doit` : suspension que le préfet est tenu de prononcer (L. 224-2, I A). */
+const CAS_RETENTION: { id: string; label: string; n: string; adjoint?: boolean; doit?: boolean; verif?: boolean }[] = [
+  { id: "telephone", label: "Téléphone et autre infraction", n: "7°", adjoint: true },
+  { id: "vitesse", label: "Excès de 40 km/h ou plus", n: "5°", adjoint: true },
+  { id: "alcool", label: "Alcool", n: "1°", doit: true, verif: true },
+  { id: "ivresse", label: "Ivresse manifeste ou refus de souffler", n: "2°", doit: true, verif: true },
+  { id: "depistage", label: "Stupéfiants, dépistage positif", n: "3°", doit: true, verif: true },
+  { id: "stupefiants", label: "Stupéfiants soupçonnés ou refus", n: "4°", doit: true, verif: true },
+  { id: "psychoactives", label: "Substances psychoactives détournées", n: "4° bis", doit: true },
+  { id: "accident", label: "Accident corporel ou mortel", n: "6°" },
+  { id: "refus", label: "Refus d'obtempérer", n: "8°" },
+  { id: "rodeo", label: "Rodéo motorisé", n: "9°" },
+];
+
+function Retention() {
+  const [id, setId] = useState("telephone"), c = CAS_RETENTION.find((x) => x.id === id)!;
+  const { data: base } = useBase();
+  const { data } = useAsync(() => getTextesParCle(["C.ROUTE:L224-1", "C.ROUTE:L224-2"]), []);
+  const [loi, prefet] = (data ?? []).map((a) => a.texte?.texte ?? ""), cas = loi && alinea(loi, c.n), duree = prefet && alinea(prefet, "II");
+  return (
+    <>
+      <Choix label="Situation" value={id} onChange={setId} options={CAS_RETENTION.map((x) => [x.id, x.label] as const)} />
+      <Resultat>
+        <div className="space-y-3 bg-erreur/8 p-5 sm:p-6">
+          <p className="text-3xl font-bold tracking-tight text-erreur sm:text-4xl">Rétention obligatoire</p>
+          {cas && <p className="max-w-prose leading-relaxed"><q>{cas.replace(/\s*[;.]$/, "")}</q> <span className="whitespace-nowrap text-sm text-muted-foreground">(art. L. 224-1, I, {c.n})</span></p>}
+        </div>
+        <Lignes items={[
+          ["Qui retient", c.adjoint ? "Officier et agent de police judiciaire. Agent de police judiciaire adjoint habilité" : "Officier et agent de police judiciaire"],
+          ["Préfet", `${c.doit ? "Doit suspendre le permis si l'infraction est établie" : "Peut suspendre le permis"}, dans les 72 heures de la rétention${c.verif ? ", ou 120 heures si des vérifications d'alcool ou de stupéfiants ont été faites" : ""}`],
+          !!duree && ["Durée", <q>{duree}</q>],
+          ["Sans décision", "Le permis est remis à la disposition de l'intéressé"],
+        ]} />
+      </Resultat>
+      {id === "telephone" && base && (
+        <section className="space-y-3">
+          <h2>Infractions à relever avec le téléphone</h2>
+          <Note>Le téléphone tenu en main (<Link to={`/infraction/${TELEPHONE}`} className="font-semibold text-accent underline underline-offset-4">{TELEPHONE}</Link>) ne suffit pas seul. Le véhicule doit être intercepté et l'une de ces infractions établie en même temps.</Note>
+          <div className="panneau divide-y divide-border overflow-hidden">
+            {AVEC_TELEPHONE.map(([nom, articles]) => { const codes = codesDe(base.rows, articles); return (
+              <details key={nom} className="group">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-5 py-3 font-semibold hover:bg-muted/60 focus-visible:-outline-offset-2 sm:px-6 [&::-webkit-details-marker]:hidden">
+                  <span className="flex-1">{nom}</span><span className="text-sm font-normal tabular-nums text-muted-foreground">{codes.length}</span>
+                  <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <ul className="divide-y divide-border border-t border-border">
+                  {codes.map((r) => (
+                    <li key={r[0]}><Link to={`/infraction/${r[0]}`} className="flex flex-col gap-2 px-5 py-3.5 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:flex-row sm:gap-5 sm:px-6"><span className="shrink-0"><Cartouche n={r[0]} nature={r[1]} classe={r[2]} /></span><span className="libelle">{r[3]}</span></Link></li>
+                  ))}
+                </ul>
+              </details>
+            ); })}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
 
 function Enquete() {
   const [acte, setActe] = useState("perquisition");

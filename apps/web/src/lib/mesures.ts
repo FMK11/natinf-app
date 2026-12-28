@@ -34,7 +34,7 @@ export function vise(texte: string, cle: string): boolean {
 
 const mois = (p?: Peine) => { const m = /^(\d+) (an|mois)/.exec(p?.duree ?? ""); return m ? Number(m[1]) * (m[2] === "an" ? 12 : 1) : undefined; };
 
-export function mesures(d: { nature: Nature; classe: number; definition: string }, peine: Peine | undefined, textes: { adn?: string; sansInterception?: string }): Mesure[] {
+export function mesures(d: { nature: Nature; classe: number; definition: string; repression?: string }, peine: Peine | undefined, textes: { adn?: string; sansInterception?: string }): Mesure[] {
   if (d.nature === "autre") return [];
   const crime = d.nature === "crime", delit = d.nature === "delit", contravention = d.nature === "contravention";
   const def = parseRefs(d.definition).map((a) => a.key), duree = mois(peine);
@@ -57,15 +57,20 @@ export function mesures(d: { nature: Nature; classe: number; definition: string 
     out.push(oui ? { nom: "ADN (FNAEG)", statut: "possible", mot: "Possible", detail: "Article de définition cité par la liste des infractions concernées", article: "C.P.P:706-55" }
       : { nom: "ADN (FNAEG)", statut: contravention ? "non" : "verifier", mot: contravention ? "Non" : "Non relevé", detail: contravention ? "Fichier réservé à une liste de crimes et de délits" : "Article de définition absent de la liste chiffrée. Les infractions sexuelles de l'article 706-47 y entrent aussi", article: "C.P.P:706-55" });
   }
-  if (textes.sansInterception && def.some((k) => k.startsWith("C.ROUTE:"))) {
+  if (def.includes("C.ROUTE:L121-2")) out.push({ nom: "Constat sans interception", statut: "possible", mot: "Possible", detail: "Le titulaire de la carte grise est responsable pécuniairement, sauf s'il prouve la force majeure ou permet d'identifier l'auteur", article: "C.ROUTE:L121-2" });
+  else if (textes.sansInterception && def.some((k) => k.startsWith("C.ROUTE:"))) {
     const oui = def.some((k) => k.startsWith("C.ROUTE:") && routeCitee(textes.sansInterception!, k.slice(8)));
-    out.push(oui ? { nom: "Constat sans interception", statut: "possible", mot: "Possible", detail: "Article cité par la liste : le titulaire de la carte grise est redevable de l'amende", article: "C.ROUTE:R121-6" }
+    const partiel = oui && !def.includes("C.ROUTE:L121-3") && Object.entries(R121_6_PARTIEL).some(([k, re]) => def.includes(`C.ROUTE:${k}`) && !re.test(`${d.definition} ${d.repression ?? ""}`));
+    out.push(partiel ? { nom: "Constat sans interception", statut: "verifier", mot: "À vérifier", detail: "La liste ne vise qu'une partie de l'article cité : comparer les paragraphes", article: "C.ROUTE:R121-6" }
+      : oui ? { nom: "Constat sans interception", statut: "possible", mot: "Possible", detail: "Article cité par la liste : le titulaire de la carte grise est redevable de l'amende", article: "C.ROUTE:R121-6" }
       : { nom: "Constat sans interception", statut: "verifier", mot: "Non relevé", detail: "Article absent de la liste : le conducteur doit être identifié", article: "C.ROUTE:R121-6" });
   }
   return out;
 }
 /** R40-25, 1° : R. 625-1 à 3, 625-7, 625-9, 635-1, 635-3 à 5, 645-1, 645-2 et 645-5 à 15 du code pénal. */
 const tajCinquieme = (cle: string) => /^C\.PENAL:R(625-[12379]|635-[1345]|645-([125-9]|1[0-5]))$/.test(cle);
+/** Articles dont R121-6 ne retient qu'un paragraphe ou un alinéa, tel que la liste NATINF le cite. */
+const R121_6_PARTIEL: Record<string, RegExp> = { "R412-7": /R\.412-7 §II\b/, "R412-9": /R\.412-9 (?:AL\.\d+, ?)*AL\.7/, "R417-10": /R\.417-10 §II 9°/, "R422-3": /R\.422-3 §(?:I|II|III)\b/, "R312-4": /R\.312-4 [^A]*§VII\b/, "R318-3": /R\.318-3 [^R]*AL\.2\b/ };
 /** R121-6 ne vise que le code de la route, sauf mention contraire du code des assurances. */
 const routeCitee = (texte: string, numero: string) => new RegExp(`${numero[0]}\\. ?${numero.slice(1)}(?![-\\d])`).test(texte);
 

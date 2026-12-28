@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import texteUrl from "@/fonts/pdf-texte.ttf?url";
 import grasUrl from "@/fonts/pdf-gras.ttf?url";
 import titreUrl from "@/fonts/pdf-titre.ttf?url";
-import { AMENDE_MAX, dateFr, libelleNature, sigle, teinte, type Infraction, type Teinte } from "./data";
+import { AMENDE_MAX, dateFr, getTextes, getTextesParCle, libelleNature, sigle, teinte, type Infraction, type Teinte } from "./data";
 import { jourLocal, type Astreinte, type Dossier } from "./carnet";
 import type { Fabrique } from "./exports";
 import type { Resume } from "./resume";
@@ -11,6 +11,7 @@ import { jourDe, type Journee } from "./journee";
 import { mesures } from "./mesures";
 import type { Redaction } from "./natinfo";
 import type { Peine } from "./peines";
+import { controles, forfaitaire, type Controle } from "./route";
 import { chefDePrevention, SANS_CIRCONSTANCES, type Circonstances } from "./prevention";
 
 /* Mêmes couleurs que l'app en thème clair : lisible à l'impression, y compris en noir et blanc. */
@@ -140,11 +141,14 @@ export async function pdfInfraction(i: Infraction, c: Circonstances = SANS_CIRCO
   d.texte("Définie par", 9, "gras", GRIS); d.texte(i.definition || "Non précisé dans la liste officielle", 9.5); d.espace(2);
   d.texte("Réprimée par", 9, "gras", GRIS); d.texte(i.repression || "Non précisé dans la liste officielle", 9.5);
 
-  const m = mesures(i, peine, {});
-  if (m.length) {
-    d.section("Mesures possibles");
+  const [lus, utiles] = await Promise.all([getTextes(`${i.definition} ${i.repression}`), getTextesParCle(["C.P.P:706-55", "C.ROUTE:R121-6", "C.ROUTE:L232-3"])]);
+  const t = [...lus, utiles[2]].map((a) => ({ key: a.key, texte: a.texte?.texte ?? "" })), points = Number(r?.controles.find(([nom]) => /points/i.test(nom))?.[1]) || undefined;
+  const afd = forfaitaire(i, t), officiel = (x: Controle) => ({ ...x, detail: [x.detail, x.citation && `« ${x.citation.replace(/\s*[.;]$/, "")} »`].filter(Boolean).join(". ") });
+  for (const [titre, m] of [["Mesures possibles", [...mesures(i, peine, { adn: utiles[0]?.texte?.texte, sansInterception: utiles[1]?.texte?.texte }), ...(afd ? [officiel(afd)] : [])]], ["Contrôles routiers", controles(i, t, points).map(officiel)]] as const) {
+    if (!m.length) continue;
+    d.section(titre);
     for (const x of m) {
-      const h = Math.max(6, d.lignes(x.detail, 9, 104)); d.reserve(h);
+      const h = Math.max(6, d.lignes(x.nom, 9.5, 42), d.lignes(x.detail, 9, 104)); d.reserve(h);
       const y0 = d.ou();
       d.texte(x.nom, 9.5, "gras", ENCRE, L, 42); d.aller(y0);
       d.texte(x.mot, 9.5, "gras", x.statut === "possible" || x.statut === "oui" ? GRAVITE.c14[0] : x.statut === "non" ? GRIS : GRAVITE.c5[0], L + 44, 24); d.aller(y0);
