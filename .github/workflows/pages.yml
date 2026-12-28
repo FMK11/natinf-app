@@ -61,7 +61,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.reprise.outputs.page_url }}
     defaults:
       run:
         working-directory: apps/web
@@ -155,5 +155,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist
+      # GitHub ne retrouve parfois pas le paquet qu'il vient de recevoir : un second essai, une minute plus tard.
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: reprise
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4

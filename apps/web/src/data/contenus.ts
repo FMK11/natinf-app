@@ -1,5 +1,6 @@
 import type { ArticleRef } from "../lib/articles.ts";
 import type { Row } from "../lib/types.ts";
+import { GROUPES } from "./points.ts";
 
 /** Tout code cité ici est surveillé : la veille signale s'il change de libellé ou disparaît. */
 
@@ -17,6 +18,10 @@ export const MEMENTOS: Memento[] = [
     natinfs: [1160, 12260, 12262, 27328, 28118, 34340, 7887, 7889, 7888, 90, 570, 12031] },
   { id: "atteintes-courantes", title: "Atteintes courantes", subtitle: "Vols, menaces, violences",
     natinfs: [7151, 7872, 7871, 12001, 7900, 20731] },
+  { id: "six-points", title: "Retrait de 6 points", subtitle: "Et le seul cas à 9 points",
+    natinfs: GROUPES["six-points"].flatMap((g) => g.natinfs) },
+  { id: "six-points-accidents", title: "Accidents corporels : 6 points", subtitle: "Homicide et blessures par un conducteur",
+    natinfs: GROUPES["six-points-accidents"].flatMap((g) => g.natinfs) },
 ];
 
 export const LISTES_DEFAUT = [

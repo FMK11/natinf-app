@@ -42,6 +42,14 @@ select * from (values
 ) as v (id, titre, sous_titre, natinfs, ordre)
 where not exists (select 1 from public.mementos);
 
+-- Version 4.7 : mémentos des retraits de points, ajoutés à la suite des vôtres sans y toucher.
+insert into public.mementos (id, titre, sous_titre, natinfs, ordre)
+select v.id, v.titre, v.sous_titre, v.natinfs, (select coalesce(max(ordre), -1) from public.mementos) + v.rang from (values
+  ('six-points', 'Retrait de 6 points', 'Et le seul cas à 9 points', array[23762,29259,13322,25434,31060,33329,31062,1247,8544,41,9009,23761,29256,40246,40247,40248,40249,50,34490,25124,34489,42,51,9164,22988,29260,179,21526,22037,202,28031,26959,26960,34691,7557,22909,26263,28650,28651,5707,6246,20504,6247,2273,11051,48,45,49,25123,6245,25818,2271,11050,29131,29132,29633,29133,32935,32936,32937,32938,32939,34800,34802,34803,34805,34806,34808,34809], 1),
+  ('six-points-accidents', 'Accidents corporels : 6 points', 'Homicide et blessures par un conducteur', array[224,64,259,6222,23760,23991,24003,12314,24006,24009,24012,24015,24018,35,35939,35940,35943,35945,24021,258,26,1241,23759,23990,24002,12315,24005,24008,24011,24014,24017,34,35938,35941,35944,35946,24020,257,25,6221,23758,23989,24001,12323,24004,24007,24010,24013,24016,24000,35937,35942,35947,24019], 2)
+) as v (id, titre, sous_titre, natinfs, rang)
+on conflict (id) do nothing;
+
 -- Tableau de bord sur 7, 30 ou 90 jours, comparé à la période d'avant. Compteurs anonymes, réservés aux administrateurs.
 create or replace function public.tableau_periode(p_jours integer) returns json language plpgsql stable security definer set search_path = ''
 as $$

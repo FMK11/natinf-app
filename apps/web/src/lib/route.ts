@@ -13,7 +13,7 @@ interface Texte { key: string; texte: string }
 
 const R = "C.ROUTE:";
 /** Définitions, responsabilité, immobilisation : ces articles citent les mesures sans dire pour quelle infraction. */
-const GENERAL = /^C\.ROUTE:(R110-|R311-1$|[LR]121-|[LR]325-|[LR]130-|[LR]22[34]-(?!16$))/;
+const GENERAL = /^C\.ROUTE:(?!L224-1[678]$|R224-6$|L325-3-1$)(R110-|R311-1$|[LR]121-|[LR]325-|[LR]130-|[LR]22[34]-)/;
 const routiers = (raw: string) => parseRefs(raw).map((a) => a.key).filter((k) => k.startsWith(R));
 
 /** L. 224-1, I : cas où le permis est retenu dès la constatation. */
@@ -88,13 +88,15 @@ function points(d: Fiche, t: Texte[], annonce?: number): Controle {
     const p = phrases(v.texte).find((s) => new RegExp(`compris entre ${mini} km/h`).test(s)), n = p ? pointsDe(p) : null;
     if (p && n) return { nom, statut: "oui", mot: mot(n), detail: "", citation: p, article: v.key };
   }
+  // L. 234-16 renvoie à l'interdiction prononcée après un refus : les points de ce refus ne sont pas les siens
+  if (routiers(d.definition).includes("C.ROUTE:L234-16")) return { nom, statut: "non", mot: "Aucun", detail: "L'article L. 234-16 n'en prévoit pas", article: "C.ROUTE:L234-16" };
   const def = new Set(routiers(d.definition)), toutes = t.flatMap((a) => { const l = phrases(a.texte); return l.flatMap((s, i) => (/plein droit/i.test(s) && /réduction/i.test(s) && /point/i.test(s) && pointsDe(s) ? [{ s, n: pointsDe(s)!, a, avant: l.slice(0, i).join(" ") }] : [])); });
   // L'article qui définit l'infraction passe avant ceux qui ne donnent que des peines complémentaires
   const propres = toutes.filter((x) => def.has(x.a.key)), trouvees = propres.length ? propres : toutes;
   if (!trouvees.length) return { nom, statut: "non", mot: "Aucun", detail: "Les articles cités n'en prévoient pas" };
   const sure = (x: (typeof trouvees)[number]): boolean | null => { // null : la phrase écarte cette infraction
     if (d.nature === "delit") return /phrase du I/i.test(x.s) ? /ETAT ALCOOLIQUE|IVRESSE/.test(d.qualification) === /seconde phrase/i.test(x.s) || null
-      : /suspension ou de rétention/.test(x.s) ? /SUSPENSION|RETENTION/.test(d.qualification) || null
+      : /suspension ou de rétention/.test(x.s) ? /SUSPEN|RETENTION/.test(d.qualification) || null
       : /\bdélit/i.test(x.s) && !/dans (?:le|les) cas/i.test(x.s);
     const geste = /^(?:Sous réserve[^,]*, le|Le) (franchissement|chevauchement)/i.exec(x.s)?.[1].toUpperCase();
     if (geste) return d.qualification.startsWith(geste) || null;
@@ -160,9 +162,19 @@ function accident(d: Fiche, textes: Texte[]): Controle[] {
   ];
 }
 
+/** Transport routier automatisé : le retrait est dans le code des transports, et vise la personne habilitée. */
+function aDistance(d: Fiche, textes: Texte[]): Controle[] {
+  for (const a of textes.filter((x) => /^C\.TRANSPORTS:[LR]3[12]5[13]-/.test(x.key))) {
+    const s = phrases(a.texte).find((p) => /plein droit/i.test(p) && pointsDe(p));
+    if (s && !(/suspension ou de rétention/.test(s) && !/SUSPEN|RETENTION/.test(d.qualification))) return [{ nom: "Points", statut: "oui", mot: `${pointsDe(s)} points`, detail: "", citation: s, article: a.key }];
+  }
+  return [];
+}
+
 /** Rien si l'infraction n'est pas réprimée par le code de la route. `textes` : articles de définition et de répression. */
 export function controles(d: Fiche, textes: Texte[], annonce?: number): Controle[] {
   if (d.nature === "autre" || /BATEAU/.test(d.qualification)) return [];
+  if (/INTERVEN(?:TION|ANT) A DISTANCE/.test(d.qualification)) return aDistance(d, textes);
   const rep = new Set(routiers(d.repression)), def = new Set(routiers(d.definition));
   const routier = !/CONSTRUCTEUR/.test(d.qualification) && parseRefs(d.definition).some((a) => /^C\.PENAL:221-(6-1|18|19|20)$/.test(a.key));
   if (routier) return accident(d, textes);

@@ -4,7 +4,7 @@ import { Bike, Bus, Car, ClipboardCheck, Clock, Coins, FileSearch, Flame, Gauge,
 export const ICONES: Record<string, LucideIcon> = {
   "police-municipale": Store, "gendarmerie-police": Shield, environnement: Leaf, douanes: ShoppingBag, transports: Bus, justice: Gavel,
   route: Car, personnes: Users, biens: Landmark, stupefiants: Pill, animaux: PawPrint, armes: ShieldAlert, urbanisme: Store,
-  "securite-routiere": Gauge, "alcool-stupefiants": Wine, "ordre-public": Megaphone, "atteintes-courantes": Users,
+  "securite-routiere": Gauge, "alcool-stupefiants": Wine, "ordre-public": Megaphone, "atteintes-courantes": Users, "six-points": IdCard, "six-points-accidents": Car,
   a_la_volee: Car, route_cl1_4: Gauge, maintien_ordre: Megaphone, incendie_foret: Flame, foret: Trees,
   vitesse: Gauge, alcoolemie: Wine, amendes: Coins, retention: IdCard, controleTechnique: ClipboardCheck, categories: Bike, prescription: Hourglass, delais: Clock, enquete: FileSearch,
 };

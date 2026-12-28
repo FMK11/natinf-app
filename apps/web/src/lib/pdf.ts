@@ -1,3 +1,4 @@
+import type { Groupe, Regle } from "@/data/points";
 import { jsPDF } from "jspdf";
 import texteUrl from "@/fonts/pdf-texte.ttf?url";
 import grasUrl from "@/fonts/pdf-gras.ttf?url";
@@ -100,13 +101,26 @@ async function nouveau(sousTitre: string) {
   return { doc, texte, espace, reserve, section, plaque, encadre, lignes, fin, ou: () => y, aller: (v: number) => { y = v; } };
 }
 
-export async function pdfMemento(id: string, titre: string, items: Infraction[], publieLe: string) {
+export async function pdfMemento(id: string, titre: string, items: Infraction[], publieLe: string, regles: Regle[] = [], groupes: Groupe[] | null = null) {
   const d = await nouveau("Mémento");
   d.texte(titre, 20, "titre", MARINE);
   d.espace(1);
   d.texte(`Liste NATINF du ministère de la Justice publiée le ${dateFr(publieLe)}`, 9, "texte", GRIS);
   d.espace(5);
+  if (regles.length) {
+    d.section("Ce que dit la loi");
+    for (const r of regles) {
+      d.reserve(26);
+      d.texte(`${r.valeur}. ${r.titre}`, 10, "gras");
+      d.texte(`« ${r.citation} » (${r.article.replace("C.ROUTE:", "code de la route, art. ")})`, 8.5);
+      if (r.note) d.texte(r.note, 8.5, "texte", GRIS);
+      d.espace(3);
+    }
+  }
+  const tetes = new Map(groupes?.map((g) => [g.natinfs[0], g.titre]));
   for (const i of items) {
+    const tete = tetes.get(i.natinf);
+    if (tete) { d.reserve(52); d.section(tete); }
     d.reserve(34);
     d.plaque(i, 7.5);
     d.espace(5);
