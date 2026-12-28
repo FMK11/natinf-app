@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router-dom";
 import { ARevoir, Article, Cartouche, Etat, Liens, Retour } from "@/components/commun";
 import { CarteGrise } from "@/components/carte-grise";
+import { MentionsPermis } from "@/components/mentions-permis";
 import { Champ } from "@/components/formulaire";
 import { CategoriesVehicules, ControleTechnique } from "@/components/vehicules";
 import { icone } from "@/data/icones";
@@ -20,6 +21,7 @@ const OUTILS: Record<Outil, { titre: string; detail: string; ecran: () => ReactN
   controleTechnique: { titre: "Contrôle technique", detail: "Véhicules concernés, délais, résultat et codes NATINF", ecran: () => <ControleTechnique /> },
   categories: { titre: "Motos et scooters", detail: "Catégories en photos, avec trois-roues, voiturettes et quads", ecran: () => <CategoriesVehicules /> },
   carteGrise: { titre: "Carte grise", detail: "Chaque case expliquée, abréviations, titres provisoires et délais", ecran: () => <CarteGrise /> },
+  mentionsPermis: { titre: "Mentions du permis", detail: "Chaque code au dos du permis, de 01 à 109, validité et infractions", ecran: () => <MentionsPermis /> },
   amendes: { titre: "Amendes", detail: "Montants par classe de contravention", ecran: () => <Amendes /> },
   prescription: { titre: "Prescription", detail: "Dernier jour pour poursuivre ou exécuter la peine", ecran: () => <Prescriptions /> },
   delais: { titre: "Délais de procédure", detail: "Garde à vue, recours, amende forfaitaire, détention", ecran: () => <Delais /> },

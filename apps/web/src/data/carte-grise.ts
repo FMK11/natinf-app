@@ -221,6 +221,18 @@ export const CARROSSERIES: Ligne[] = [
 /** Mentions Z qui changent ce que l'on contrôle. */
 export const MENTIONS: string[] = ["Véhicule agricole-numéro d'exploitation", "Véhicule de collection", "Véhicule de démonstration-date de fin de validité de l'usage", "Véhicule en transit temporaire-date de fin de validité de l'usage", "Véhicule importé en transit-date de fin de validité de l'usage", "Véhicule école", "TE possible", "TE exclusif", "Transport handicapé"];
 
+/** Place des cases sur la carte, ligne par ligne, sur 4 colonnes : case et largeur. Relevée sur un spécimen de 2009. */
+export const PLAN: [code: string, largeur: 1 | 2 | 3 | 4][][] = [
+  [["A", 1], ["B", 3]],
+  [["C.1", 4]], [["C.4.a", 4]], [["C.4.1", 4]], [["C.3", 4]],
+  [["D.1", 4]], [["D.2", 2], ["D.2.1", 2]], [["D.3", 2], ["E", 2]],
+  [["F.1", 1], ["F.2", 1], ["F.3", 2]], [["G", 1], ["G.1", 3]],
+  [["J", 1], ["J.1", 1], ["J.2", 1], ["J.3", 1]], [["K", 4]],
+  [["P.1", 1], ["P.2", 1], ["P.3", 1], ["P.6", 1]], [["Q", 1], ["S.1", 1], ["S.2", 1], ["U.1", 1]], [["U.2", 1], ["V.7", 1], ["V.9", 2]],
+  [["X.1", 4]], [["Y.1", 1], ["Y.2", 3]], [["Y.3", 1], ["Y.4", 3]], [["Y.5", 1], ["Y.6", 3]],
+  [["H", 4]], [["I", 4]], [["Z.1 à Z.4", 4]],
+];
+
 /** Rubrique qui se poursuit dans un autre outil. */
 export const SUITE_RUBRIQUE: Record<string, { to: string; titre: string }> = {
   J: { to: "/outils/categories", titre: "Catégories de motos et scooters" },
@@ -255,11 +267,11 @@ const serre = (s: string) => plat(s).replace(/[^A-Z0-9]/g, "");
 export type Trouve = { code: string; nom: string; case: string };
 const TOUT: Trouve[] = [
   ...RUBRIQUES.flatMap((r) => r.lignes.map(([code, nom]) => ({ code, nom, case: "Case" }))),
-  ...[[GENRES, "J.1, genre"], [ANCIENS, "J.1, genre"], [CARROSSERIES, "J.3, carrosserie"], [ENERGIES, "P.3, énergie"]].flatMap(([l, c]) => (l as Ligne[]).map(([code, nom]) => ({ code, nom, case: c as string }))),
+  ...[[GENRES, "Case J.1, genre"], [ANCIENS, "Case J.1, genre"], [CARROSSERIES, "Case J.3, carrosserie"], [ENERGIES, "Case P.3, énergie"]].flatMap(([l, c]) => (l as Ligne[]).map(([code, nom]) => ({ code, nom, case: c as string }))),
 ];
 
 /** Code exact d'abord, puis début de code, puis mots du libellé. « P3 », « p.3 » et « P 3 » se valent. */
-export function chercher(q: string): Trouve[] {
+export const chercheur = (tout: Trouve[]) => (q: string): Trouve[] => {
   const code = serre(q), mots = plat(q).split(/[^A-Z0-9]+/).filter(Boolean);
   if (!code) return [];
   const rang = (t: Trouve) => {
@@ -268,5 +280,6 @@ export function chercher(q: string): Trouve[] {
     if (c.startsWith(code)) return 1;
     return code.length > 2 && mots.every((m) => plat(t.nom).includes(m)) ? 2 : 3;
   };
-  return TOUT.map((t) => [rang(t), t] as const).filter(([r]) => r < 3).sort((a, b) => a[0] - b[0]).map(([, t]) => t);
-}
+  return tout.map((t) => [rang(t), t] as const).filter(([r]) => r < 3).sort((a, b) => a[0] - b[0]).map(([, t]) => t);
+};
+export const chercher = chercheur(TOUT);

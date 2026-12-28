@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { MEMENTOS } from "../src/data/contenus.ts";
-import { GROUPES, REGLES, SUITES, grouper, reglesAu, sources } from "../src/data/regles.ts";
+import { ajouts, rubrique, GROUPES, REGLES, SUITES, grouper, reglesAu, sources } from "../src/data/regles.ts";
 import { parseRefs } from "../src/lib/articles.ts";
 import { controles, forfaitaire } from "../src/lib/route.ts";
 import type { NatinfFile, Texte } from "../src/lib/types.ts";
@@ -82,4 +82,23 @@ test("mémentos : citations exactes, taille acceptée par la base, fichier SQL i
   }
   for (const m of MEMENTOS) for (const g of grouper(m.id, m.natinfs) ?? []) assert.deepEqual(g.natinfs, tri(g.natinfs), g.titre);
   assert.deepEqual(grouper("six-points", [202, 7151])?.map((g) => g.titre), ["Vitesse, piétons et tunnel", "Autres"]);
+});
+
+test("nouveaux codes : rangés seuls à partir du jour où la règle s'applique, jamais avant", () => {
+  const base = rows.filter((r) => r[0] !== 31092), gaz = codes("gaz-hilarant");
+  const neufs = [
+    [90001, "delit", 0, "DETENTION DE PROTOXYDE D'AZOTE PAR UNE PERSONNE NON AUTORISEE", "ART.L.3611-2 C.SANTE.PUB.", ""],
+    [90002, "delit", 0, "IMPORTATION DE PROTOXYDE D'AZOTE SANS AUTORISATION", "ART.L.3611-2 C.SANTE.PUB.", ""],
+    [90003, "contravention", 4, "ARRET TRES GENANT D'UN VEHICULE MOTORISE EN AMONT D'UN PASSAGE PIETON", "ART.R.417-11 §I 8° C) C.ROUTE.", ""],
+  ] as unknown as typeof rows;
+  assert.deepEqual(ajouts("gaz-hilarant", gaz, [...base, ...neufs], "2027-01-31"), []);
+  const n = ajouts("gaz-hilarant", gaz, [...base, ...neufs], "2027-02-01");
+  assert.deepEqual(n, [{ n: 90001, groupe: "Usage, détention et transport" }, { n: 90002, groupe: "Vente et offre" }]);
+  assert.ok(grouper("gaz-hilarant", gaz, n)!.find((g) => g.titre === "Vente et offre")!.natinfs.includes(90002));
+  assert.deepEqual(ajouts("securite-routiere", [], rows, "2026-12-31"), []);
+  assert.deepEqual(ajouts("securite-routiere", [], [...rows, ...neufs], "2027-01-01").map((a) => a.n), [31092, 90003]);
+  // Un code retiré par l'administrateur ne revient pas.
+  assert.deepEqual(ajouts("gaz-hilarant", gaz.slice(1), base, "2027-02-01"), []);
+  // La règle automatique redonne le classement fait à la main.
+  for (const g of GROUPES["gaz-hilarant"]) for (const c of g.natinfs) assert.equal(rubrique("gaz-hilarant", rows.find((r) => r[0] === c)?.[3] ?? ""), g.titre, String(c));
 });

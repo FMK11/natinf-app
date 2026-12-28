@@ -3,7 +3,7 @@ import { Download, Printer } from "lucide-react";
 import { ARevoir, Article, Etat, Fiches, Liens, Retour } from "@/components/commun";
 import { Button } from "@/components/ui/button";
 import { icone } from "@/data/icones";
-import { SUITES, croissant, grouper, reglesAu, sources, type Groupe, type Regle } from "@/data/regles";
+import { SUITES, ajouts, croissant, grouper, reglesAu, sources, type Groupe, type Regle } from "@/data/regles";
 import { exporter } from "@/lib/exports";
 import { reference } from "@/lib/articles";
 import { useAsync, useBase } from "@/lib/hooks";
@@ -55,18 +55,20 @@ export function MementosPage() {
   const { id } = useParams();
   const { data: base, ...etat } = useBase();
   const { items: mementos, charge } = useMementos();
-  const m = mementos.find((x) => x.id === id);
+  const m = mementos.find((x) => x.id === id), jour = jourLocal();
+  const total = (x: (typeof mementos)[number]) => x.natinfs.length + (base ? ajouts(x.id, x.natinfs, base.rows, jour).length : 0);
   // Un lien direct vers un mémento récent attend la réponse de la base
   if (!m && id && !charge) return <Etat loading reload={() => undefined} />;
   if (!m) return (
     <div className="space-y-6">
       <h1>Mémentos</h1>
       <p className="text-muted-foreground">{id ? "Ce mémento n'existe plus. Voici les autres." : "Sélections à imprimer ou à emporter en PDF"}</p>
-      <Liens colonnes items={mementos.map((x) => ({ to: `/mementos/${x.id}`, titre: x.title, detail: x.subtitle ? `${x.subtitle} (${x.natinfs.length})` : `${x.natinfs.length} infraction${x.natinfs.length > 1 ? "s" : ""}`, icon: icone(x.id) }))} />
+      <Liens colonnes items={mementos.map((x) => ({ to: `/mementos/${x.id}`, titre: x.title, detail: x.subtitle ? `${x.subtitle} (${total(x)})` : `${total(x)} infraction${total(x) > 1 ? "s" : ""}`, icon: icone(x.id) }))} />
     </div>
   );
-  const regles = reglesAu(m.id, jourLocal()), groupes = grouper(m.id, m.natinfs), suites = SUITES[m.id] ?? [];
-  const items = !base ? [] : groupes ? groupes.flatMap((g) => fiches(base, g.natinfs)) : fiches(base, m.natinfs);
+  const nouveaux = base ? ajouts(m.id, m.natinfs, base.rows, jour) : [];
+  const regles = reglesAu(m.id, jour), groupes = grouper(m.id, m.natinfs, nouveaux), suites = SUITES[m.id] ?? [];
+  const items = !base ? [] : groupes ? groupes.flatMap((g) => fiches(base, g.natinfs)) : fiches(base, [...m.natinfs, ...nouveaux.map((a) => a.n)]);
   return (
     <div className="space-y-4">
       <Retour to="/mementos">Mémentos</Retour>

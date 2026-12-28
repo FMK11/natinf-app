@@ -3,10 +3,11 @@ import { Link } from "react-router-dom";
 import { Cartouche } from "@/components/commun";
 import { CATEGORIES, CONTROLES, image, photo, type IdPhoto } from "@/data/vehicules";
 import { useBase } from "@/lib/hooks";
+import { cn } from "@/lib/utils";
 
-const Photo = ({ id }: { id: IdPhoto }) => { const p = photo(id); return (
+export const Photo = ({ id, className = "aspect-[3/2]" }: { id: IdPhoto; className?: string }) => { const p = photo(id); return (
   <figure className="min-w-0 flex-1">
-    <img src={image(id)} alt={p.modele} width={600} height={400} loading="lazy" decoding="async" className="aspect-[3/2] w-full bg-muted object-cover" />
+    <img src={image(id)} alt={p.modele} loading="lazy" decoding="async" className={cn("w-full bg-muted object-cover", className)} />
     <figcaption className="px-5 pt-2 text-xs leading-relaxed text-muted-foreground">{p.modele}. Photo : <a className="underline underline-offset-2" href={p.url} target="_blank" rel="noreferrer">{p.auteur}</a>, {p.licence}</figcaption>
   </figure>
 ); };

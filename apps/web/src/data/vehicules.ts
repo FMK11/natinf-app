@@ -20,6 +20,7 @@ const PHOTOS = {
   tricycle: ["Trike Harley-Davidson", "ChiemseeMan", "domaine public", "HarleyDavidson_Trike_2.JPG"],
   voiturette: ["Aixam A550", "Guillaume Vachey", "CC0", "Aixam_A550_(32549992298).jpg"],
   quad: ["Yamaha Grizzly", "Max312", "domaine public", "Quad_Yamaha_Grizzly.JPG"],
+  "carte-grise": ["Carte grise française, volet avec la liste des cases", "Chatsam", "domaine public, recadrée", "Permis_carte_grise_et_verte_france.JPG"],
 } as const;
 export type IdPhoto = keyof typeof PHOTOS;
 export const photo = (id: IdPhoto) => { const [modele, auteur, licence, page] = PHOTOS[id]; return { modele, auteur, licence, url: `https://commons.wikimedia.org/wiki/File:${page}` }; };

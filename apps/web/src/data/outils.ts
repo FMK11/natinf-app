@@ -7,6 +7,7 @@ export const ARRETES: Record<string, string> = {
   JORFTEXT000000171443: "ARRETE-CT-LEGERS", // arrêté du 18 juin 1991, véhicules de 3,5 t au plus
   JORFTEXT000047873395: "ARRETE-N2O", // arrêté du 19 juillet 2023, protoxyde d'azote vendu aux particuliers
   JORFTEXT000020237165: "ARRETE-IMMAT", // arrêté du 9 février 2009, modalités d'immatriculation
+  JORFTEXT000025803494: "ARRETE-PERMIS", // arrêté du 20 avril 2012, délivrance et validité du permis de conduire
   JORFTEXT000048242538: "ARRETE-CT-L", // arrêté du 23 octobre 2023, deux-roues, trois-roues et quadricycles
 };
 
@@ -17,6 +18,7 @@ export const SOURCES = {
   controleTechnique: ["C.ROUTE:R323-1", "C.ROUTE:R323-3", "C.ROUTE:R323-6", "C.ROUTE:R323-22", "C.ROUTE:R323-23", "C.ROUTE:R323-24", "C.ROUTE:R323-25", "C.ROUTE:R323-26", "C.ROUTE:R323-27", "ARRETE-CT-LEGERS:2", "ARRETE-CT-LEGERS:4", "ARRETE-CT-LEGERS:7", "ARRETE-CT-LEGERS:ANNEXEVIII", "ARRETE-CT-L:3", "ARRETE-CT-L:7", "ARRETE-CT-L:43"],
   categories: ["C.ROUTE:R311-1", "C.ROUTE:R221-4", "C.ROUTE:R221-8"],
   carteGrise: ["ARRETE-IMMAT:ANNEXEIII", "ARRETE-IMMAT:ANNEXEV", "ARRETE-IMMAT:ANNEXEVI", "ARRETE-IMMAT:8", "ARRETE-IMMAT:9", "ARRETE-IMMAT:ANNEXEIX", "C.ROUTE:R233-1", "C.ROUTE:R322-1", "C.ROUTE:R322-3", "C.ROUTE:R322-4", "C.ROUTE:R322-5", "C.ROUTE:R322-7", "C.ROUTE:R322-8", "C.ROUTE:R322-10", "C.ROUTE:R412-1-1"],
+  mentionsPermis: ["ARRETE-PERMIS:ANNEXEI", "ARRETE-PERMIS:4", "ARRETE-PERMIS:7", "ARRETE-PERMIS:8", "C.ROUTE:R221-1-1", "C.ROUTE:R233-1", "C.ROUTE:R413-5"],
   prescription: ["C.P.P:7", "C.P.P:8", "C.P.P:9", "C.P.P:9-1", "C.P.P:9-2", "C.P.P:9-3", "C.P.P:706-26", "C.PENAL:133-2", "C.PENAL:133-3", "C.PENAL:133-4"],
   enquete: ["C.P.P:53", "C.P.P:56", "C.P.P:57", "C.P.P:59", "C.P.P:76", "C.P.P:78-2", "C.P.P:78-2-2", "C.P.P:78-2-3", "C.P.P:78-2-4", "C.P.P:78-3", "C.P.P:94", "C.P.P:96", "C.P.P:706-89"],
   delais: ["C.P.P:63", "C.P.P:63-1", "C.P.P:77", "C.P.P:706-88", "C.P.P:145-1", "C.P.P:145-2", "C.P.P:380-9", "C.P.P:489", "C.P.P:491", "C.P.P:492", "C.P.P:498", "C.P.P:500", "C.P.P:547", "C.P.P:568", "C.P.P:801", "C.P.P:529-1", "C.P.P:529-2", "C.P.P:530"],

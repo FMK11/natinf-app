@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
-import { GENRES_ANCIENS, CARROSSERIES, chercher, DEMARCHES, ENERGIES, GENRES, INFRACTIONS, MENTIONS, PROVISOIRES, RUBRIQUES } from "../src/data/carte-grise.ts";
+import { GENRES_ANCIENS, CARROSSERIES, chercher, DEMARCHES, ENERGIES, GENRES, INFRACTIONS, MENTIONS, PLAN, PROVISOIRES, RUBRIQUES } from "../src/data/carte-grise.ts";
 import { SOURCES } from "../src/data/outils.ts";
 import type { NatinfFile, Texte } from "../src/lib/types.ts";
 
@@ -44,8 +44,15 @@ test("carte grise : infractions existantes, en ordre, et recherche tolérante", 
   for (const q of ["P3", "p.3", "P 3"]) assert.equal(chercher(q)[0].code, "P.3", q);
   assert.equal(chercher("z2")[0].code, "Z.1 à Z.4");
   assert.equal(chercher("go")[0].nom, "Gazole");
-  assert.equal(chercher("vasp")[0].case, "J.1, genre");
+  assert.equal(chercher("vasp")[0].case, "Case J.1, genre");
   assert.ok(chercher("depannage").some((t) => t.code === "DEPANNAG"));
   assert.ok(chercher("places assises").some((t) => t.code === "S.1"));
   assert.deepEqual(chercher("xyzw"), []); assert.deepEqual(chercher(" . "), []);
+});
+
+test("carte grise : chaque case du schéma existe et n'y figure qu'une fois, sur 4 colonnes", () => {
+  const connues = new Set(RUBRIQUES.flatMap((r) => r.lignes).map(([c]) => c)), cases = PLAN.flat().map(([c]) => c);
+  for (const c of cases) assert.ok(connues.has(c), c);
+  assert.equal(new Set(cases).size, cases.length);
+  for (const l of PLAN) assert.equal(l.reduce((s, [, n]) => s + n, 0), 4, l[0][0]);
 });

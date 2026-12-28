@@ -158,10 +158,35 @@ export const reglesAu = (id: string, jour: string): Regle[] | undefined => REGLE
 
 export const croissant = (natinfs: number[]) => [...natinfs].sort((a, b) => a - b);
 
+/** Où ranger seul un code publié après la dernière relecture, à partir du jour où la règle s'applique. */
+interface Classement { des: string; vise: RegExp; groupes?: [RegExp, string][] }
+const CLASSEMENTS: Record<string, Classement> = {
+  // Loi en vigueur au 1er février 2027 : interdiction générale du protoxyde d'azote
+  "gaz-hilarant": { des: "2027-02-01", vise: /PROTOXYDE D'AZOTE|L\.\s?3611-/, groupes: [
+    [/PRODUIT DE CONSOMMATION COURANTE/, "Autre produit courant détourné"],
+    [/PROVOCATION/, "Provocation à l'inhalation"],
+    [/FERMETURE/, "Établissement fermé par arrêté"],
+    [/VENTE|OFFRE|CESSION|DISTRIBUTION|IMPORTATION|EXPORTATION|FABRICATION/, "Vente et offre"],
+    [/INHALATION|USAGE|CONSOMMATION|DETENTION|TRANSPORT|ACQUISITION|ACHAT/, "Usage, détention et transport"],
+  ] },
+  // Au 1er janvier 2027 : arrêt et stationnement à moins de 5 m avant un passage piéton
+  "securite-routiere": { des: "2027-01-01", vise: /AMONT D'UN PASSAGE.*R\.\s?417-11/ },
+};
+export interface Ajout { n: number; groupe?: string }
+/** Codes à ajouter au mémento ce jour-là. Un code déjà connu, même retiré par l'administrateur, n'est jamais remis. */
+export function ajouts(id: string, natinfs: number[], rows: readonly (readonly [number, ...unknown[]])[], jour: string): Ajout[] {
+  const c = CLASSEMENTS[id];
+  if (!c || jour < c.des) return [];
+  const connus = new Set([...natinfs, ...(GROUPES[id] ?? []).flatMap((g) => g.natinfs)]);
+  return rows.filter((r) => !connus.has(r[0]) && c.vise.test(`${r[3]} ${r[4]}`)).map((r) => ({ n: r[0], groupe: rubrique(id, String(r[3])) }));
+}
+export const rubrique = (id: string, qualification: string) => CLASSEMENTS[id]?.groupes?.find(([mots]) => mots.test(qualification))?.[1];
+
 /** Groupes du mémento, chacun du plus petit au plus grand numéro. Un code ajouté par l'administrateur reste visible, sous « Autres ». */
-export function grouper(id: string, natinfs: number[]): Groupe[] | null {
+export function grouper(id: string, natinfs: number[], nouveaux: Ajout[] = []): Groupe[] | null {
   const g = GROUPES[id];
   if (!g) return null;
   const connus = new Set(g.flatMap((x) => x.natinfs)), autres = natinfs.filter((n) => !connus.has(n));
-  return [...g.map((x) => ({ ...x, natinfs: croissant(x.natinfs.filter((n) => natinfs.includes(n))) })), { titre: "Autres", natinfs: croissant(autres) }].filter((x) => x.natinfs.length);
+  const range = (titre?: string) => nouveaux.filter((a) => a.groupe === titre).map((a) => a.n);
+  return [...g.map((x) => ({ ...x, natinfs: croissant([...x.natinfs.filter((n) => natinfs.includes(n)), ...range(x.titre)]) })), { titre: "Autres", natinfs: croissant([...autres, ...range()]) }].filter((x) => x.natinfs.length);
 }
