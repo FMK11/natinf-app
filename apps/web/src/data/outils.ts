@@ -25,6 +25,14 @@ export const SOURCES = {
   amendes: ["C.PENAL:131-13", "C.P.P:R48-1", "C.P.P:R49", "C.P.P:R49-7", "C.P.P:529-7", "C.P.P:529-8", "C.P.P:R49-8-5", "C.P.P:R49-9", "C.P.P:R49-10", "C.P.P:R49-11"],
 } as const;
 
+/**
+ * Changements déjà votés, relus et préparés dans l'app par des règles datées : la veille se tait jusqu'à ce jour,
+ * puis tant que le texte publié est bien celui qui a été relu (empreinte sans les espaces). Autre date ou autre texte : elle alerte.
+ */
+export const PREPARES: Record<string, { des: string; empreinte: string }> = {
+  "C.SANTE.PUB:L3611-3": { des: "2027-02-01", empreinte: "b425240db8c5fe6a" }, // regles.ts, « gaz-hilarant »
+};
+
 export type Outil = keyof typeof SOURCES;
 
 /** Articles sur lesquels reposent les mesures affichées sur chaque fiche (lib/mesures.ts). */

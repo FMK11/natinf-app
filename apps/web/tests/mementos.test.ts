@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { MEMENTOS } from "../src/data/contenus.ts";
 import { ajouts, rubrique, GROUPES, REGLES, SUITES, grouper, reglesAu, sources } from "../src/data/regles.ts";
+import { PREPARES } from "../src/data/outils.ts";
 import { parseRefs } from "../src/lib/articles.ts";
 import { controles, forfaitaire } from "../src/lib/route.ts";
 import type { NatinfFile, Texte } from "../src/lib/types.ts";
@@ -101,4 +102,8 @@ test("nouveaux codes : rangés seuls à partir du jour où la règle s'applique,
   assert.deepEqual(ajouts("gaz-hilarant", gaz.slice(1), base, "2027-02-01"), []);
   // La règle automatique redonne le classement fait à la main.
   for (const g of GROUPES["gaz-hilarant"]) for (const c of g.natinfs) assert.equal(rubrique("gaz-hilarant", rows.find((r) => r[0] === c)?.[3] ?? ""), g.titre, String(c));
+});
+
+test("changements préparés : une règle datée du même article prend le relais ce jour-là", () => {
+  for (const [cle, { des }] of Object.entries(PREPARES)) assert.ok(Object.values(REGLES).flat().some((r) => r.article === cle && r.des === des), cle);
 });

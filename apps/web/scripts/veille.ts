@@ -8,7 +8,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { shardOf, SHARDS } from "../src/lib/articles.ts";
 import { codesSuivis } from "../src/data/contenus.ts";
-import { ARTICLES_OUTILS, SOURCES, SOURCES_GAV, SOURCES_MESURES, SOURCES_ROUTE } from "../src/data/outils.ts";
+import { REGLES, sources } from "../src/data/regles.ts";
+import { ARTICLES_OUTILS, PREPARES, SOURCES, SOURCES_GAV, SOURCES_MESURES, SOURCES_ROUTE } from "../src/data/outils.ts";
 import type { Alerte, NatinfFile, Texte, VeilleFile } from "../src/lib/types.ts";
 
 const url = (p: string) => new URL(`../${p}`, import.meta.url);
@@ -47,7 +48,8 @@ if (process.argv.includes("--valider")) {
 const ref = read<Ref>(REF);
 const alertes: Alerte[] = [];
 const outilsDe = (key: string) =>
-  Object.entries({ ...SOURCES, mesures: SOURCES_MESURES, route: SOURCES_ROUTE, gav: SOURCES_GAV }).filter(([, l]) => (l as readonly string[]).includes(key)).map(([o]) => `outil:${o}`);
+  Object.entries({ ...SOURCES, mesures: SOURCES_MESURES, route: SOURCES_ROUTE, gav: SOURCES_GAV }).filter(([, l]) => (l as readonly string[]).includes(key)).map(([o]) => `outil:${o}`)
+    .concat(Object.keys(REGLES).filter((id) => sources(id).includes(key)).map((id) => `memento:${id}`));
 
 for (const [n, usages] of suivis) {
   const now = signature(n), old = ref.natinf[n];
@@ -56,6 +58,8 @@ for (const [n, usages] of suivis) {
 }
 if (etat) for (const key of ARTICLES_OUTILS) {
   const now = empreinte(key), old = ref.articles[key], t = texte(key);
+  const pret = PREPARES[key];
+  if (pret && t && (now === old ? t.next === pret.des && today < pret.des : createHash("sha256").update(t.texte.replace(/\s+/g, "")).digest("hex").slice(0, 16) === pret.empreinte)) continue;
   const change = [t?.next, t?.fin].filter((x): x is string => Boolean(x)).sort()[0];
   const message = !now && old ? "Article abrogé ou introuvable" : now !== (old ?? "") ? "Texte modifié depuis la dernière relecture" : change && change <= bientot ? (change <= today ? "Version affichée expirée" : `Changement prévu le ${change}`) : "";
   if (message) alertes.push({ type: "article", ref: key, message, usages: outilsDe(key) });
