@@ -12,7 +12,7 @@ const Photo = ({ id }: { id: IdPhoto }) => { const p = photo(id); return (
 ); };
 
 /** Codes NATINF du véhicule : plaque et libellé, vers la fiche. */
-function Codes({ codes }: { codes: number[] }) {
+export function Codes({ codes }: { codes: number[] }) {
   const { data: base } = useBase();
   return (
     <ul className="space-y-1">
@@ -20,7 +20,7 @@ function Codes({ codes }: { codes: number[] }) {
     </ul>
   );
 }
-const Rubrique = ({ titre, children }: { titre: string; children: ReactNode }) => <section className="space-y-3"><h2>{titre}</h2>{children}</section>;
+export const Rubrique = ({ titre, children }: { titre: string; children: ReactNode }) => <section className="space-y-3"><h2>{titre}</h2>{children}</section>;
 const Table = ({ items }: { items: [string, ReactNode][] }) => (
   <dl className="panneau divide-y divide-border overflow-hidden text-sm">
     {items.map(([k, v]) => <div key={k} className="grid gap-x-4 gap-y-1 px-5 py-3.5 sm:grid-cols-[14rem_1fr]"><dt className="font-semibold">{k}</dt><dd className="max-w-prose leading-relaxed text-muted-foreground">{v}</dd></div>)}
@@ -96,6 +96,7 @@ export function CategoriesVehicules() {
       <Rubrique titre="La carte grise tranche">
         <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">Deux motos d'allure identique peuvent être en A2 et en A3 : la photo aide, le certificat d'immatriculation décide.</p>
         <Table items={[["Case J", "Catégorie du véhicule, par exemple L3e"], ["Case P.1", "Cylindrée, en cm³"], ["Case P.2", "Puissance, en kW"]]} />
+        <Link className="lien inline-flex min-h-11 items-center text-sm" to="/outils/carteGrise">Toutes les cases de la carte grise</Link>
       </Rubrique>
       <ul className="grid gap-4 sm:grid-cols-2">
         {CATEGORIES.map((c) => (

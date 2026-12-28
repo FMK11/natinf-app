@@ -111,7 +111,7 @@ export function sigleTexte(titre: string): string | null {
   const type = /organique/i.test(m[0]) ? "LOI-ORG" : { l: "LOI", o: "ORD", d: "DECRET" }[m[1][0].toLowerCase()];
   return `${type}${m[2] ? ` ${m[2]}` : ""} DU ${m[3].padStart(2, "0")}/${String(mois).padStart(2, "0")}/${m[5]}`;
 }
-export const ARRETES_NOMS: Record<string, string> = { "ARRETE-RADARS": "Arrêté du 4 juin 2009, cinémomètres", "ARRETE-ETHYLOMETRES": "Arrêté du 8 juillet 2003, éthylomètres", "ARRETE-CT-LEGERS": "Arrêté du 18 juin 1991, contrôle technique", "ARRETE-CT-L": "Arrêté du 23 octobre 2023, contrôle technique", "ARRETE-N2O": "Arrêté du 19 juillet 2023, protoxyde d'azote" };
+export const ARRETES_NOMS: Record<string, string> = { "ARRETE-RADARS": "Arrêté du 4 juin 2009, cinémomètres", "ARRETE-ETHYLOMETRES": "Arrêté du 8 juillet 2003, éthylomètres", "ARRETE-CT-LEGERS": "Arrêté du 18 juin 1991, contrôle technique", "ARRETE-CT-L": "Arrêté du 23 octobre 2023, contrôle technique", "ARRETE-IMMAT": "Arrêté du 9 février 2009, immatriculation", "ARRETE-N2O": "Arrêté du 19 juillet 2023, protoxyde d'azote" };
 
 /** « art. L. 3611-4 du code de la santé publique » */
 export function reference(key: string): string {
