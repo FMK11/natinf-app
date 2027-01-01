@@ -105,7 +105,7 @@ export function ConfidentialitePage() {
           {COMPTES_ACTIFS && <li><strong className="font-semibold">Les administrateurs de l'app</strong> lisent les messages, les profils et les suggestions.</li>}
           <li><strong className="font-semibold">GitHub</strong> héberge le site et enregistre l'adresse IP des visiteurs pour la sécurité.</li>
           {COMPTES_ACTIFS && <>
-            <li><strong className="font-semibold">Supabase</strong> héberge, dans l'Union européenne, les comptes, les messages, les compteurs, les mémentos et les listes communes.</li>
+            <li><strong className="font-semibold">Supabase</strong> héberge, dans l'Union européenne, les comptes, les messages, les compteurs, les mémentos, les listes communes et les annonces de l'accueil.</li>
             <li><strong className="font-semibold">Google (Gmail)</strong> achemine nos réponses à vos messages.</li>
           </>}
           <li><strong className="font-semibold">natinfo.app</strong> reçoit votre adresse IP et le numéro de la fiche quand vous l'ouvrez, pour afficher sa rédaction détaillée. Ajouter une fiche à une liste demande aussi les autres fiches de cette liste. La copie reste 30 jours sur votre appareil.</li>

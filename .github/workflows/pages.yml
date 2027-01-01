@@ -91,6 +91,11 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
         run: node scripts/sync-sites.ts
+      # Définitions de Service-Public relues une fois par mois, passages de loi chaque nuit.
+      - name: Glossaire (Service-Public)
+        timeout-minutes: 10
+        continue-on-error: true
+        run: node scripts/sync-glossaire.ts
       # Droits de la garde à vue en plus de 30 langues : repris dès que le ministère les modifie.
       - name: Formulaires de droits (ministère de la Justice)
         id: droits

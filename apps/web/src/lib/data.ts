@@ -1,4 +1,5 @@
 import { ARRETES_NOMS, CODES, estLoi, parseRefs, shardOf, SHARDS, type ArticleRef } from "./articles";
+import type { GlossaireFile } from "./glossaire";
 import type { Alerte, Ancien, ChangesFile, CodesFile, DicoFile, NatinfFile, Nature, Row, Texte, VeilleFile } from "./types";
 
 export interface Infraction { natinf: number; nature: Nature; classe: number; qualification: string; definition: string; repression: string }
@@ -86,13 +87,14 @@ export function getBase(): Promise<Base> {
 /** À la première visite, les données arrivent avant le service worker : on les redemande pour qu'il les garde. */
 export async function garderHorsLigne() {
   const b = await getBase();
-  await Promise.all([json("veille.json"), json(`natinf.json?v=${b.veille.natinfPublieLe}`), json("changements.json"), json("codes.json"), json("dictionnaire.json"), json("recents.json")]);
+  await Promise.all([json("veille.json"), json(`natinf.json?v=${b.veille.natinfPublieLe}`), json("changements.json"), json("codes.json"), json("dictionnaire.json"), json("glossaire.json"), json("recents.json")]);
 }
 
 export const getChangements = () => json<ChangesFile>("changements.json");
 /** Articles changés récemment ou bientôt : clé, puis date de la nouvelle version. */
 export const getRecents = () => json<Record<string, string>>("recents.json");
 export const getCodes = () => json<CodesFile>("codes.json");
+export const getGlossaire = () => json<GlossaireFile>("glossaire.json");
 export const getDictionnaire = () => json<DicoFile>("dictionnaire.json");
 
 export interface ArticleTexte extends ArticleRef { texte?: Texte; url: string }

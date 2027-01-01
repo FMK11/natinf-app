@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, BookText, Calculator, CircleUserRound, Download, Inbox, LayoutGrid, Moon, Search, Sun, WifiOff } from "lucide-react";
+import { BookOpen, BookText, Calculator, CircleUserRound, Download, Inbox, LayoutGrid, Moon, Search, Sun, WholeWord, WifiOff } from "lucide-react";
 import { BandeauMaj } from "@/components/maj";
 import { VERSION } from "@/lib/maj";
 import { Dialogue } from "@/components/dialogue";
@@ -22,6 +22,7 @@ import { ParcourirPage } from "@/pages/ParcourirPage";
 import { MementosPage } from "@/pages/MementosPage";
 import { ToolsPage } from "@/pages/ToolsPage";
 import { ListsPage } from "@/pages/ListsPage";
+import { GlossairePage } from "@/pages/GlossairePage";
 import { PlusPage } from "@/pages/PlusPage";
 import { ContactPage } from "@/pages/ContactPage";
 import { ConfidentialitePage } from "@/pages/ConfidentialitePage";
@@ -43,6 +44,7 @@ const ONGLETS = [
   { to: "/mementos", label: "Mémentos", icon: BookOpen },
   { to: "/outils", label: "Outils", icon: Calculator },
   { to: "/carnet", label: "Carnet", icon: BookText },
+  { to: "/glossaire", label: "Glossaire", icon: WholeWord },
   { to: "/plus", label: "Plus", icon: LayoutGrid },
 ];
 
@@ -50,11 +52,11 @@ const DANS_CARNET = /^\/(carnet|listes|dossiers|astreintes|gav|droits|notes|comp
 function Navigation() {
   const { pathname } = useLocation(), alertes = useAlertes().length;
   return (
-    <nav aria-label="Navigation principale" className="max-lg:verre max-lg:mx-auto max-lg:max-w-xl fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 rounded-full p-1 lg:static lg:p-0">
+    <nav aria-label="Navigation principale" className="max-lg:verre max-lg:mx-auto max-lg:max-w-xl fixed inset-x-3 max-[359px]:inset-x-1 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 rounded-full p-1 lg:static lg:p-0">
       <ul className="flex lg:gap-1">
         {ONGLETS.map(({ to, label, icon: Icon }) => (
           <li key={to} className="flex-1 lg:flex-none">
-            <Link to={to} aria-label={to === "/carnet" && alertes ? `${label}, ${alertes} changement${alertes > 1 ? "s" : ""} à lire` : undefined} aria-current={(to === "/carnet" ? DANS_CARNET.test(pathname) : to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`)) ? "page" : undefined} className="relative group flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium text-foreground/75 hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:bg-foreground/10 aria-[current=page]:text-foreground lg:h-10 lg:px-3.5 lg:text-[0.9375rem] lg:hover:bg-foreground/8 lg:aria-[current=page]:bg-bouton lg:aria-[current=page]:text-bouton-texte">
+            <Link to={to} aria-label={to === "/carnet" && alertes ? `${label}, ${alertes} changement${alertes > 1 ? "s" : ""} à lire` : undefined} aria-current={(to === "/carnet" ? DANS_CARNET.test(pathname) : to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`)) ? "page" : undefined} className="relative group flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] max-[359px]:tracking-[-0.03em] font-medium text-foreground/75 hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:bg-foreground/10 aria-[current=page]:text-foreground lg:h-10 lg:px-2.5 xl:px-3.5 lg:text-[0.9375rem] lg:hover:bg-foreground/8 lg:aria-[current=page]:bg-bouton lg:aria-[current=page]:text-bouton-texte">
               <span className="grid place-items-center lg:hidden"><Icon className="size-5" strokeWidth={1.75} /></span>
               {label}
               {to === "/carnet" && alertes > 0 && <span aria-hidden="true" className="absolute right-[calc(50%-1.5rem)] top-1 size-2.5 rounded-full border-2 border-background bg-(--crime) lg:right-1.5 lg:top-1.5" />}
@@ -85,7 +87,7 @@ function BoutonInstaller() {
   if (gav) return <Button size="sm" className="max-xl:hidden" onClick={installer}><Download className="size-4" />Installer</Button>;
   // Un administrateur a une icône de plus : sur téléphone, le bouton se réduit à son icône pour tenir dans l'en-tête
   if (s?.admin) return <Button size="sm" className="max-sm:size-10 max-sm:px-0" onClick={installer} aria-label="Installer l'application"><Download className="size-4" /><span className="max-sm:hidden">Installer</span></Button>;
-  return <Button size="sm" className="max-[430px]:px-3" onClick={installer}><Download className="size-4 max-[430px]:hidden" />Installer</Button>;
+  return <Button size="sm" className="max-[430px]:px-3 max-[359px]:size-10 max-[359px]:px-0" onClick={installer} aria-label="Installer l'application"><Download className="size-4 min-[360px]:max-[430px]:hidden" /><span className="max-[359px]:hidden">Installer</span></Button>;
 }
 
 /** Le nom s'efface sur téléphone quand le décompte et une autre icône doivent tenir à côté. */
@@ -128,11 +130,11 @@ function BoutonCompte() {
           {s.aTraiter > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-(--crime) px-1 text-xs font-semibold tabular-nums text-background">{s.aTraiter}</span>}
         </Link>
       )}
-      <Link to="/compte" aria-label={`Connecté : ${nom}. Ouvrir mon compte`} className="flex h-10 items-center gap-2 rounded-full pl-1 pr-1 hover:bg-foreground/8 sm:pr-3">
+      <Link to="/compte" aria-label={`Connecté : ${nom}. Ouvrir mon compte`} className="flex h-10 items-center gap-2 rounded-full pl-1 pr-1 hover:bg-foreground/8 sm:pr-3 lg:max-xl:pr-1">
         <span className="relative grid size-8 place-items-center rounded-full bg-bouton text-sm font-semibold uppercase text-bouton-texte">
           {nom[0]}<span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-background bg-ok" />
         </span>
-        <span className="hidden max-w-32 truncate text-sm font-medium sm:block">{nom}</span>
+        <span className="hidden max-w-32 truncate text-sm font-medium sm:block lg:max-xl:hidden">{nom}</span>
       </Link>
     </>
   );
@@ -179,7 +181,7 @@ export default function App() {
       <SessionProvider>
         <header className="no-print sticky top-0 z-10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div className="verre relative mx-auto flex h-16 max-w-[73rem] items-center justify-between gap-3 rounded-full pl-3 pr-3 sm:pl-4">
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3 xl:gap-6">
               <Marque enLigne={enLigne} />
               <Navigation />
             </div>
@@ -227,6 +229,7 @@ const Contenu = () => (
       <Route path="/codes/:nom" element={<CodePage />} />
       <Route path="/dictionnaire" element={<DictionnairePage />} />
       <Route path="/dictionnaire/:page" element={<DefinitionPage />} />
+      <Route path="/glossaire" element={<GlossairePage />} />
       <Route path="/plus" element={<PlusPage />} />
       <Route path="/sources" element={<SourcesPage />} />
       <Route path="/changements" element={<ChangementsPage />} />

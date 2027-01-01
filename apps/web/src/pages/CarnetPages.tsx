@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { marquerLues, useAlertes } from "@/lib/alertes";
 import { effacer, enregistrer, lire, lister } from "@/lib/carnet";
 import { useAsync, useBase } from "@/lib/hooks";
+import { parInfraction } from "@/lib/suivis";
 
 export function CarnetPage() {
   const alertes = useAlertes();
@@ -32,24 +33,28 @@ export function CarnetPage() {
 }
 
 function Alertes() {
-  const alertes = useAlertes();
+  const alertes = useAlertes(), fiches = parInfraction(alertes);
   const { data: base } = useBase();
   const [n, setN] = useState(6);
   return (
     <section className="panneau overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
-        <h2 className="flex items-center gap-2.5"><BellRing className="size-5 text-alerte" />{alertes.length > 1 ? `${alertes.length} changements dans ce que vous suivez` : "Un changement dans ce que vous suivez"}</h2>
+        <h2 className="flex items-center gap-2.5"><BellRing className="size-5 text-alerte" />{fiches.length > 1 ? `${fiches.length} infractions suivies ont changé` : "Une infraction suivie a changé"}</h2>
         <Button size="sm" variant="outline" onClick={() => marquerLues(alertes.map((a) => a.cle))}>Tout marquer comme lu</Button>
       </div>
       <ul className="divide-y divide-border">
-        {alertes.slice(0, n).map((a) => { const f = base?.get(a.n); return (
-          <li key={a.cle}><Link to={`/infraction/${a.n}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:px-6">
+        {fiches.slice(0, n).map((a) => { const f = base?.get(a.n); return (
+          <li key={a.n}><Link to={`/infraction/${a.n}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:px-6">
             <Cartouche n={a.n} nature={f?.nature ?? "autre"} classe={f?.classe ?? 0} />
-            <span className="min-w-0 flex-1 basis-56"><span className="block font-medium">{a.quoi}</span><span className="text-sm text-muted-foreground">{a.ou.join(", ")}</span></span>
+            <span className="min-w-0 flex-1 basis-56 space-y-1">
+              <span className="libelle line-clamp-3 font-medium">{f?.qualification ?? (base && "Retirée de la liste officielle")}</span>
+              {a.quoi.map((q) => <span key={q} className="block text-sm">{q}</span>)}
+              <span className="block text-sm text-muted-foreground">{a.ou.join(", ")}</span>
+            </span>
           </Link></li>
         ); })}
       </ul>
-      {alertes.length > n && <div className="border-t border-border p-3"><Button variant="ghost" className="w-full" onClick={() => setN(alertes.length)}>Tout afficher</Button></div>}
+      {fiches.length > n && <div className="border-t border-border p-3"><Button variant="ghost" className="w-full" onClick={() => setN(fiches.length)}>Tout afficher</Button></div>}
     </section>
   );
 }

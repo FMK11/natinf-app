@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDownRight, ArrowUpRight, ChevronRight, CircleCheck, LayoutDashboard, LockKeyholeOpen, Mail, MessageSquareText, ListChecks, NotebookText } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight, CircleCheck, LayoutDashboard, LockKeyholeOpen, Mail, MessageSquareText, ListChecks, Megaphone, NotebookText } from "lucide-react";
 import { Cartouche, Etat } from "@/components/commun";
 import { Champ, Formulaire, Segments, val } from "@/components/formulaire";
 import { Carte, Courbe, Espace, Indicateur, Indicateurs, Vide } from "@/components/tableau";
 import { disparus, SelectionsAdmin } from "@/components/mementos-admin";
+import { NouveautesAdmin } from "@/components/nouveautes-admin";
 import { demander } from "@/components/dialogue";
 import { Button } from "@/components/ui/button";
 import { useAlertes } from "@/lib/alertes";
 import { deblocagesRecus, trancherDeblocage, type Deblocage, effacerMessage, messagesRecus, moderer, repondreMessage, tableau, toutesSuggestions, type Message, type Statut, type Suggestion } from "@/lib/compte";
-import { dateFr, getCodes, getDictionnaire, teinte, type Teinte } from "@/lib/data";
+import { dateFr, getCodes, getDictionnaire, getGlossaire, teinte, type Teinte } from "@/lib/data";
 import { useAsync, useBase } from "@/lib/hooks";
 import { useListesCommunes, useMementos } from "@/lib/mementos";
 import { useSession } from "@/lib/session";
@@ -34,8 +35,9 @@ function Panneau({ majEntete }: { majEntete: () => void }) {
       { id: "deblocages", label: "Déblocages", icon: LockKeyholeOpen, nombre: aDebloquer.length },
       { id: "mementos", label: "Mémentos", icon: NotebookText },
       { id: "listes", label: "Listes", icon: ListChecks },
+      { id: "nouveautes", label: "Nouveautés", icon: Megaphone },
     ]}>
-      {(vue) => vue === "deblocages" ? <Deblocages {...deblocages} /> : vue === "mementos" ? <SelectionsAdmin key="mementos" table="mementos" /> : vue === "listes" ? <SelectionsAdmin key="listes" table="listes" /> : vue === "messages" ? (messages.data ? (
+      {(vue) => vue === "deblocages" ? <Deblocages {...deblocages} /> : vue === "nouveautes" ? <NouveautesAdmin /> : vue === "mementos" ? <SelectionsAdmin key="mementos" table="mementos" /> : vue === "listes" ? <SelectionsAdmin key="listes" table="listes" /> : vue === "messages" ? (messages.data ? (
         messages.data.length
           ? <ul className="space-y-3">{messages.data.map((m) => <Fil key={m.id} m={m} onOk={() => { messages.reload(); majEntete(); }} />)}</ul>
           : <div className="panneau"><Vide>Aucun message. Vous recevrez un e-mail quand quelqu'un écrira.</Vide></div>
@@ -134,7 +136,7 @@ function ATraiter({ messages, suggestions, deblocages }: { messages: Message[]; 
     suggestions.length && { to: "?vue=suggestions", titre: `${suggestions.length} suggestion${suggestions.length > 1 ? "s" : ""} à traiter`, detail: suggestions[0].message },
     casses.length && { to: "?vue=mementos", titre: `${casses.length} mémento${casses.length > 1 ? "s" : ""} avec un code retiré`, detail: casses.map((m) => m.title).join(", ") },
     listesCassees.length && { to: "?vue=listes", titre: `${listesCassees.length} liste${listesCassees.length > 1 ? "s" : ""} commune${listesCassees.length > 1 ? "s" : ""} avec un code retiré`, detail: listesCassees.map((m) => m.title).join(", ") },
-    suivies.length && { to: "/carnet", titre: `${suivies.length} changement${suivies.length > 1 ? "s" : ""} officiel${suivies.length > 1 ? "s" : ""} dans vos mémentos et listes communes`, detail: [...new Set(suivies.map((a) => `NATINF ${a.n}`))].slice(0, 6).join(", ") },
+    suivies.length && { to: "/carnet", titre: `${suivies.length} changement${suivies.length > 1 ? "s" : ""} officiel${suivies.length > 1 ? "s" : ""} dans vos mémentos et listes communes`, detail: [...new Set(suivies.map((a) => a.n))].slice(0, 3).map((n) => `${n} ${base?.get(n)?.qualification ?? ""}`.trim()).join(", ") },
     alertes && { to: "/sources", titre: `${alertes} texte${alertes > 1 ? "s" : ""} ou code${alertes > 1 ? "s" : ""} à relire`, detail: "Une source officielle a changé depuis la dernière relecture" },
     pannes.length && { to: "/sources", titre: `Source muette : ${pannes.map((p) => p.source).join(", ")}`, detail: `Depuis le ${dateFr(pannes[0].depuis)}` },
   ].filter((x) => !!x);
@@ -152,11 +154,12 @@ function ATraiter({ messages, suggestions, deblocages }: { messages: Message[]; 
 /** Date de chaque source : montre d'un coup d'œil si le contrôle de nuit a tourné. */
 function Sources() {
   const { data: base } = useBase();
-  const { data: codes } = useAsync(getCodes, []), { data: dico } = useAsync(getDictionnaire, []);
+  const { data: codes } = useAsync(getCodes, []), { data: dico } = useAsync(getDictionnaire, []), { data: glossaire } = useAsync(getGlossaire, []);
   const v = base?.veille;
   const lignes: [string, string | null | undefined, string][] = [
     ["Fichier NATINF", v?.controleLe, v ? `Publié le ${dateFr(v.natinfPublieLe)}` : ""],
     ["Codes en PDF", codes?.controleLe, codes ? `${codes.codes.length} codes` : ""],
+    ["Glossaire Service-Public", glossaire?.controleLe, glossaire ? `${nb(glossaire.sp.length)} définitions` : ""],
     ["Dictionnaire juridique", dico?.controleLe, dico ? `${nb(dico.termes.length)} termes` : ""],
   ];
   return (

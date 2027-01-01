@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { shardOf, SHARDS } from "../src/lib/articles.ts";
-import { trier } from "../src/lib/suivis.ts";
+import { parInfraction, trier } from "../src/lib/suivis.ts";
 import type { Ancien, Texte } from "../src/lib/types.ts";
 
 const url = (p: string) => new URL(`../public/data/${p}`, import.meta.url);
@@ -15,6 +15,8 @@ test("une liste est prévenue des codes modifiés, retirés et des articles chan
   assert.match(a[2].quoi, /depuis le 1er novembre 2026/);
   assert.match(a[3].quoi, /prévue le/);
   assert.equal(new Set(a.map((x) => x.cle)).size, 4);
+  const g = parInfraction(a);
+  assert.deepEqual(g.map((x) => [x.n, x.quoi.length]), [[9, 1], [1247, 3]]);
 });
 
 test("les anciennes versions se suivent sans recouvrir la version actuelle", { skip: !existsSync(url("textes-anciens/0.json")) }, () => {

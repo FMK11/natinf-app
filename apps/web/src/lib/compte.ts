@@ -1,3 +1,4 @@
+import type { LigneNouveaute } from "./nouveautes";
 import type { Memento } from "@/data/contenus";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
@@ -139,6 +140,21 @@ export async function ordonnerSelections(table: Selection, ids: string[]) {
 }
 export async function supprimerSelection(table: Selection, id: string) {
   if (!check(await (await sb()).from(table).delete().eq("id", id).select("id"))?.length) throw new Error(REFUS);
+}
+const CHAMPS_NOUVEAUTE = "id,rubrique,titre,detail,lien,natinfs,le,fin,masque";
+/** Encart de l'accueil : annonces de l'administrateur et nouveautés masquées. `null` : table pas encore créée (nouveautes.sql). */
+export async function lireNouveautes(): Promise<LigneNouveaute[] | null> {
+  if (!COMPTES_ACTIFS) return null;
+  const r = await fetch(`${URL_}/rest/v1/nouveautes?select=${CHAMPS_NOUVEAUTE}`, { headers: { apikey: KEY! } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("Nouveautés indisponibles");
+  return (await r.json()) as LigneNouveaute[];
+}
+export async function enregistrerNouveaute({ id, rubrique, titre, detail, lien, natinfs, le, fin, masque }: LigneNouveaute) {
+  if (!check(await (await sb()).from("nouveautes").upsert({ id, rubrique, titre, detail, lien, natinfs, le, fin: fin ?? null, masque }).select("id"))?.length) throw new Error(REFUS);
+}
+export async function supprimerNouveaute(id: string) {
+  if (!check(await (await sb()).from("nouveautes").delete().eq("id", id).select("id"))?.length) throw new Error(REFUS);
 }
 export interface Message { id: number; email: string; message: string; created_at: string; reponse?: string | null; repondu_le?: string | null }
 export async function envoyerMessage(email: string, message: string) {
