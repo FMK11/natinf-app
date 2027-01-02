@@ -179,7 +179,7 @@ export default function App() {
   return (
     <HashRouter>
       <SessionProvider>
-        <header className="no-print sticky top-0 z-10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <header className="voile-haut no-print sticky top-0 z-10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div className="verre relative mx-auto flex h-16 max-w-[73rem] items-center justify-between gap-3 rounded-full pl-3 pr-3 sm:pl-4">
             <div className="flex items-center gap-3 xl:gap-6">
               <Marque enLigne={enLigne} />

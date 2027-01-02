@@ -169,6 +169,16 @@
 }
 
 /* Fenêtre ou menu posé sur du texte : presque opaque, pour ne pas mélanger deux lectures. */
+/* Flou de tout ce qui défile sous l'en-tête, sur toute la largeur. Il s'arrête à 7rem : les blocs fixes des pages commencent là (top-28). */
+@utility voile-haut {
+  &::before {
+    content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: calc(7rem + env(safe-area-inset-top)); pointer-events: none;
+    background: color-mix(in srgb, var(--background) 20%, transparent);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent);
+  }
+  @media (prefers-reduced-transparency: reduce) { &::before { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+}
 @utility verre-dense { --verre-flottant: color-mix(in srgb, var(--card) 94%, transparent); }
 
 /* Barre de recherche : bord net au repos, cyan quand on écrit. */
