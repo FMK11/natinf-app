@@ -1,6 +1,6 @@
 -- Encart « Nouveautés » de l'accueil, géré par l'administrateur. À coller après schema.sql
 -- dans Supabase : SQL Editor > + > Run. Peut être relancé sans risque : vos annonces ne sont pas effacées.
--- Une ligne « perso-… » est une annonce. Toute autre ligne sert à masquer une nouveauté automatique.
+-- « perso-… » : annonce. « modif:… » : nouveauté automatique modifiée. « suppr:… » : supprimée. Tout autre identifiant : masquée.
 
 create table if not exists public.nouveautes (
   id text primary key check (id ~ '^[A-Za-z0-9:-]+$' and char_length(id) <= 80),

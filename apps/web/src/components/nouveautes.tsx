@@ -22,12 +22,12 @@ export function useAutomatiques(): Nouveaute[] | undefined {
 
 const TOUT: Partial<Record<Rubrique, [string, string]>> = { outils: ["/outils", "Tous les outils"], legislation: ["/nouvelles-lois", "Toutes les nouvelles lois"], natinf: ["/changements", "Toutes les infractions créées ou modifiées"] };
 
-function Codes({ x, base, max }: { x: Nouveaute; base: Base; max: number }) {
+function Codes({ x, base }: { x: Nouveaute; base: Base }) {
   const fiches = x.natinfs.flatMap((n) => base.get(n) ?? []);
   if (!fiches.length) return null;
   return (
     <ul>
-      {fiches.slice(0, max).map((f) => (
+      {fiches.slice(0, 3).map((f) => (
         <li key={f.natinf}><Link to={`/infraction/${f.natinf}`} className="-mx-2 flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-muted">
           <Cartouche n={f.natinf} nature={f.nature} classe={f.classe} /><span className="libelle line-clamp-3 min-w-0 flex-1 text-sm leading-tight">{f.qualification}</span>
         </Link></li>
@@ -45,7 +45,7 @@ function Ligne({ x, base, jour }: { x: Nouveaute; base: Base; jour: string }) {
         : x.lien.startsWith("/") ? <Link to={x.lien} className={`${titre} inline-block hover:underline`}>{x.titre}</Link>
         : <a href={x.lien} target="_blank" rel="noreferrer" className={`${titre} inline-flex items-center gap-1.5 hover:underline`}>{x.titre}<ExternalLink className="size-3.5 shrink-0" /></a>}
       {(date || x.detail) && <p className="whitespace-pre-line text-sm leading-normal text-muted-foreground">{[date, x.detail].filter(Boolean).join(". ")}</p>}
-      <Codes x={x} base={base} max={liste || x.id.startsWith("perso-") ? 3 : 1} />
+      <Codes x={x} base={base} />
     </li>
   );
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ANNONCES_OUTILS } from "../src/data/annonces.ts";
 import { NOUVELLES_LOIS } from "../src/data/nouvelles-lois.ts";
-import { automatiques, composer, lienValide, type LigneNouveaute } from "../src/lib/nouveautes.ts";
+import { appliquer, automatiques, composer, lienValide, type LigneNouveaute } from "../src/lib/nouveautes.ts";
 
 const changements = { publieLe: "2026-10-20", changes: [{ n: 9, type: "ajout" }, { n: 3, type: "ajout" }, { n: 1, type: "modification" }] };
 const src = { outils: ANNONCES_OUTILS, lois: NOUVELLES_LOIS, changements };
@@ -25,6 +25,19 @@ test("une annonce passe devant, une seule ligne masque une nouveauté automatiqu
   assert.deepEqual(v.informations, ["perso-b", "perso-a"]);
   assert.equal(v.outils[0], "perso-e");
   assert.ok(!("natinf" in v));
+});
+
+test("une nouveauté automatique se modifie, se masque et se supprime", () => {
+  const jour = "2027-01-02", autos = automatiques(src, jour), loi = "loi:2026-798:2027-02-01", ligne = (id: string, x: Partial<LigneNouveaute> = {}): LigneNouveaute => ({ ...perso("x", "2027-02-01"), id, rubrique: "legislation", ...x });
+  const modif = ligne(`modif:${loi}`, { titre: "Mon titre" });
+  assert.equal(composer(autos, [modif], jour).find(([r]) => r === "legislation")![1][0].titre, "Mon titre");
+  assert.ok(!voir(jour, [modif, ligne(loi, { masque: true })]).legislation.includes(loi));
+  assert.ok(!voir(jour, [ligne(`modif:${loi}`, { le: "2026-12-01", fin: "2027-01-01" })]).legislation.includes(loi));
+  const apres = [modif, ligne(`suppr:${loi}`, { masque: true })];
+  assert.ok(!voir(jour, apres).legislation.includes(loi));
+  assert.equal(appliquer(autos, apres).length, autos.length - 1);
+  // Identifiants et nombre de codes acceptés par la table (nouveautes.sql)
+  for (const x of autos) { assert.match(`modif:${x.id}`, /^[A-Za-z0-9:-]{1,80}$/); assert.ok(x.natinfs.length <= 3); }
 });
 
 test("un lien mène à une page de l'app ou à une adresse https", () => {

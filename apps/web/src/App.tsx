@@ -95,7 +95,7 @@ function Marque({ enLigne }: { enLigne: boolean }) {
   const n = useGavs().length, { data: s } = useSession(), serre = n > 0 && (n > 1 || !enLigne || Boolean(s?.admin));
   return (
     <Link to="/" aria-label="NAT-INF, accueil" className="flex items-center gap-2 whitespace-nowrap font-titre text-lg font-semibold min-[400px]:gap-2.5 min-[400px]:text-xl">
-      <Logo className="size-9 min-[400px]:size-10" /><span className={serre ? "max-sm:hidden" : n ? "max-[375px]:hidden" : undefined}>NAT-INF</span>
+      <Logo className="size-9 min-[400px]:size-10" /><span className={serre ? "max-sm:hidden" : n ? "max-[375px]:hidden" : s?.admin ? "max-[359px]:hidden" : undefined}>NAT-INF</span>
     </Link>
   );
 }
