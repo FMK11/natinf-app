@@ -52,7 +52,7 @@ const DANS_CARNET = /^\/(carnet|listes|dossiers|astreintes|gav|droits|notes|comp
 function Navigation() {
   const { pathname } = useLocation(), alertes = useAlertes().length;
   return (
-    <nav aria-label="Navigation principale" className="max-lg:verre max-lg:mx-auto max-lg:max-w-xl fixed inset-x-3 max-[359px]:inset-x-1 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 rounded-full p-1 lg:static lg:p-0">
+    <nav aria-label="Navigation principale" className="max-lg:verre max-lg:voile-bas max-lg:mx-auto max-lg:max-w-xl fixed inset-x-3 max-[359px]:inset-x-1 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 rounded-full p-1 lg:static lg:p-0">
       <ul className="flex lg:gap-1">
         {ONGLETS.map(({ to, label, icon: Icon }) => (
           <li key={to} className="flex-1 lg:flex-none">
@@ -105,7 +105,7 @@ function PiedDePage() {
   useLocation();
   return (
     <footer className="no-print mt-16 flex flex-col gap-3 border-t border-border pt-6 pb-32 text-sm text-muted-foreground md:flex-row md:justify-between lg:pb-8">
-      <p>Information non officielle, seul Légifrance fait foi<br /><span className="tabular-nums">NAT-INF v.{VERSION}, {new Date().getFullYear()}</span></p>
+      <p>Information non officielle, seul Légifrance fait foi<br /><span className="font-mono text-[0.9em]">NAT-INF v.{VERSION}, {new Date().getFullYear()}</span></p>
       <p className="flex flex-wrap gap-x-5 gap-y-2"><Link to="/sources" className="hover:text-foreground">Sources et veille</Link><Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link><Link to="/contact" className="hover:text-foreground">Contact</Link></p>
     </footer>
   );

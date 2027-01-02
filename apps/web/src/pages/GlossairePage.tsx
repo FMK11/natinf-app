@@ -61,7 +61,7 @@ function Sigles({ lignes, total }: { lignes: Abreviations["lignes"]; total?: () 
           {!total && <h3 className="text-sm font-semibold text-muted-foreground">{g}</h3>}
           <dl className={total ? "" : "lg:columns-2 lg:gap-x-10"}>
             {lignes.filter((l) => l[2] === g).map(([a, l]) => (
-              <div key={a} className="grid break-inside-avoid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 border-b border-border py-2 text-sm leading-snug last:border-0"><dt className="font-semibold [overflow-wrap:anywhere]">{a}</dt><dd>{l}</dd></div>
+              <div key={a} className="grid break-inside-avoid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 border-b border-border py-2 text-sm leading-snug last:border-0"><dt className="font-mono font-semibold [overflow-wrap:anywhere]">{a}</dt><dd>{l}</dd></div>
             ))}
           </dl>
         </div>

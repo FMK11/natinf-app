@@ -11,7 +11,7 @@ export const Lignes = ({ items, notes = PRECISIONS }: { items: { code: string; n
   <dl className="divide-y divide-border text-sm">
     {items.map((x) => { const suite = SUITE_RUBRIQUE[x.code]; return (
       <div key={x.code + x.case} className="grid grid-cols-[5.5rem_1fr] gap-x-3 px-5 py-3 sm:px-6">
-        <dt className="font-semibold leading-relaxed tabular-nums">{x.code}</dt>
+        <dt className="break-words font-mono font-semibold leading-relaxed">{x.code}</dt>
         <dd className="max-w-prose leading-relaxed">{x.nom}{notes[x.code] && <span className="mt-1 block">{notes[x.code]}</span>}{x.case && x.case !== "Case" && <span className="block text-muted-foreground">{x.case}</span>}{suite && <Link className="lien flex min-h-11 items-center" to={suite.to}>{suite.titre}</Link>}</dd>
       </div>
     ); })}
@@ -39,7 +39,7 @@ function Plan() {
           <Fragment key={ligne[0][0]}>
             {ligne.map(([c, l]) => (
               <button key={c} type="button" aria-expanded={c === ouverte} onClick={() => setOuverte(c === ouverte ? null : c)} className={cn("flex min-h-11 min-w-0 items-center gap-3 bg-card px-3 text-left text-sm transition-colors duration-150 hover:bg-muted focus-visible:-outline-offset-2 aria-expanded:bg-muted sm:px-4", LARGEURS[l])}>
-                <span className="shrink-0 font-semibold tabular-nums">{c}</span>
+                <span className="shrink-0 font-mono font-semibold">{c}</span>
                 <span className={cn("truncate text-muted-foreground", l === 1 && "sr-only")}>{NOMS.get(c)}</span>
               </button>
             ))}
