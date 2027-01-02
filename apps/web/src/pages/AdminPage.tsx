@@ -132,7 +132,7 @@ function ATraiter({ messages, suggestions, deblocages }: { messages: Message[]; 
   const alertes = base?.veille.alertes.length ?? 0, pannes = base?.veille.pannes ?? [];
   const taches = [
     messages.length && { to: "?vue=messages", titre: `${messages.length} message${messages.length > 1 ? "s" : ""} sans réponse`, detail: `Le plus ancien : ${dateFr(messages[messages.length - 1].created_at)}` },
-    deblocages.length && { to: "?vue=deblocages", titre: `${deblocages.length} journée${deblocages.length > 1 ? "s" : ""} à débloquer`, detail: deblocages[0].motif },
+    deblocages.length && { to: "?vue=deblocages", titre: `${deblocages.length} journée${deblocages.length > 1 ? "s" : ""} à débloquer`, detail: deblocages[0].motif.length > 140 ? `${deblocages[0].motif.slice(0, 140).trimEnd()}…` : deblocages[0].motif },
     suggestions.length && { to: "?vue=suggestions", titre: `${suggestions.length} suggestion${suggestions.length > 1 ? "s" : ""} à traiter`, detail: suggestions[0].message },
     casses.length && { to: "?vue=mementos", titre: `${casses.length} mémento${casses.length > 1 ? "s" : ""} avec un code retiré`, detail: casses.map((m) => m.title).join(", ") },
     listesCassees.length && { to: "?vue=listes", titre: `${listesCassees.length} liste${listesCassees.length > 1 ? "s" : ""} commune${listesCassees.length > 1 ? "s" : ""} avec un code retiré`, detail: listesCassees.map((m) => m.title).join(", ") },

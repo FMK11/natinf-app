@@ -114,7 +114,7 @@ function Editeur({ ligne, modifiee, base, onFin }: { ligne: LigneNouveaute | nul
       <div className="panneau space-y-5 p-5">
         <Segments label="Rubrique" value={x.rubrique} onChange={(rubrique: Rubrique) => mettre({ rubrique })} options={[["informations", "Informations"], ["outils", "Outils"], ["legislation", "Législation"], ["natinf", "NATINF"]]} />
         <Champ label="Titre"><input className="champ" value={x.titre} maxLength={120} onChange={(e) => mettre({ titre: e.target.value })} /></Champ>
-        <Champ label="Texte (facultatif)"><Zone className="min-h-24" value={x.detail} maxLength={300} onChange={(e) => mettre({ detail: e.target.value })} /></Champ>
+        <Champ label="Texte (facultatif)"><Zone className="min-h-24" value={x.detail} maxLength={1000} onChange={(e) => mettre({ detail: e.target.value })} /></Champ>
         <Champ label="Lien (facultatif)" aide="Adresse https://, ou page de l'app comme /outils/carteGrise"><input className="champ" value={x.lien} maxLength={300} inputMode="url" autoCapitalize="none" onChange={(e) => mettre({ lien: e.target.value })} /></Champ>
         <div className="grid gap-5 sm:grid-cols-2">
           <Champ label={libelleDate}><input className="champ" type="date" value={x.le} onChange={(e) => mettre({ le: e.target.value })} /></Champ>

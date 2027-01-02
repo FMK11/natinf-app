@@ -10,11 +10,14 @@ create table if not exists public.deblocages (
   cle text not null check (cle ~ '^[a-z0-9-]{4,40}$'),
   genre text not null check (genre in ('dossier', 'astreinte')),
   jour date not null,
-  motif text not null check (char_length(motif) between 5 and 300),
+  motif text not null check (char_length(motif) between 5 and 1000),
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   jusqua timestamptz,
   created_at timestamptz not null default now()
 );
+-- Table créée avant la v.4.17.1 : la limite passe de 300 à 1 000 caractères.
+alter table public.deblocages drop constraint if exists deblocages_motif_check;
+alter table public.deblocages add constraint deblocages_motif_check check (char_length(motif) between 5 and 1000);
 create unique index if not exists deblocages_en_attente on public.deblocages (user_id, cle) where status = 'pending';
 
 -- La réouverture dure 24 heures à partir de l'accord, fixées ici et non par l'app.

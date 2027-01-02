@@ -51,7 +51,7 @@ function Ligne({ x, base, jour, lue, lire }: { x: Nouveaute; base: Base; jour: s
       {!x.lien ? <p className={titre}>{x.titre}</p>
         : x.lien.startsWith("/") ? <Link to={x.lien} onClick={lire} className={`${titre} inline-block hover:underline`}>{x.titre}</Link>
         : <a href={x.lien} onClick={lire} target="_blank" rel="noreferrer" className={`${titre} inline-flex items-center gap-1.5 hover:underline`}>{x.titre}<ExternalLink className="size-3.5 shrink-0" /></a>}
-      {(date || x.detail) && <p className="whitespace-pre-line text-sm leading-normal text-muted-foreground">{[date, x.detail].filter(Boolean).join(". ")}</p>}
+      {(date || x.detail) && <p className="whitespace-pre-line break-words text-sm leading-normal text-muted-foreground">{[date, x.detail].filter(Boolean).join(". ")}</p>}
       <Codes x={x} base={base} lire={lire} />
     </li>
   );
