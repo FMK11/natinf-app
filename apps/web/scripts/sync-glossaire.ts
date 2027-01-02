@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
 import { TERMES } from "../src/data/glossaire.ts";
-import { passage, type GlossaireFile } from "../src/lib/glossaire.ts";
+import { passage, type Abreviations, type GlossaireFile } from "../src/lib/glossaire.ts";
 import type { Texte } from "../src/lib/types.ts";
 import { telechargerTout } from "./telecharger.ts";
 
@@ -17,6 +17,24 @@ const SUJETS = /<dc:subject>[^<]*(Justice|Transports)/;
 /** Abréviations de liste de pays ou accords de mots : pas des définitions. */
 const ECARTES = /^\[|^USA|^Europée?n|^Minorée?s?$|^Majorée?s?$|^Espace économique européen|outre-mer/i;
 const MIN = 400;
+/** Liste NATINF : le glossaire des abréviations y est joint comme documentation (licence ouverte). */
+const NATINF = "https://www.data.gouv.fr/api/1/datasets/liste-des-infractions-en-vigueur-de-la-nomenclature-natinf/";
+
+export function abreviations(b: Buffer): Abreviations["lignes"] {
+  let t = b.toString("utf8");
+  if (t.includes("\ufffd")) t = new TextDecoder("windows-1252").decode(b);
+  let groupe = "";
+  const lignes = t.replace(/^\ufeff/, "").split(/\r?\n/).slice(2).map((l) => l.split(";").map((c) => c.replace(/^"|"$/g, "").trim())).filter((c) => c[0] && c[1])
+    .map(([a, l, g]): [string, string, string] => [a, l, groupe = g || groupe]);
+  if (lignes.length < 60 || !lignes.some(([a, l]) => a === "C.PENAL" && l === "code pénal")) throw new Error(`Glossaire NATINF illisible : ${lignes.length} abréviations`);
+  return lignes;
+}
+async function lireAbreviations(): Promise<Abreviations> {
+  const { resources } = JSON.parse((await telechargerTout(NATINF)).toString("utf8")) as { resources: { title: string; format: string; url: string; last_modified: string }[] };
+  const r = resources.filter((x) => x.format === "csv" && /glossaire/i.test(x.title)).sort((a, b) => b.last_modified.localeCompare(a.last_modified))[0];
+  if (!r) throw new Error("Glossaire NATINF absent de data.gouv.fr");
+  return { titre: r.title, lignes: abreviations(await telechargerTout(r.url)) };
+}
 
 /** Lit les fichiers d'une archive ZIP, sans dépendance. */
 export function* dezipper(b: Buffer): Generator<[string, () => Buffer]> {
@@ -53,10 +71,12 @@ async function main() {
   for (const f of readdirSync(new URL("textes/", DATA))) if (/^\d+\.json$/.test(f)) Object.assign(textes, JSON.parse(readFileSync(new URL(`textes/${f}`, DATA), "utf8")));
   const loi: GlossaireFile["loi"] = {};
   for (const t of TERMES) { const p = passage(t, textes); if (p) loi[t.terme] = p; else if (t.cle) console.warn(`Passage introuvable, loi non affichée : ${t.terme} (${t.cle})`); }
-  const out: GlossaireFile = { controleLe: ancien?.controleLe ?? "", sp: ancien?.sp ?? [], nouveaux: ancien?.nouveaux ?? [], loi };
+  const out: GlossaireFile = { controleLe: ancien?.controleLe ?? "", sp: ancien?.sp ?? [], nouveaux: ancien?.nouveaux ?? [], loi, abr: ancien?.abr };
 
   let erreur: unknown;
-  if (process.argv.includes("--force") || out.controleLe.slice(0, 7) !== aujourdhui.slice(0, 7)) {
+  const duMois = process.argv.includes("--force") || out.controleLe.slice(0, 7) !== aujourdhui.slice(0, 7);
+  if (duMois || !out.abr) try { out.abr = await lireAbreviations(); console.log(`Glossaire NATINF : ${out.abr.lignes.length} abréviations (${out.abr.titre})`); } catch (e) { erreur = e; }
+  if (duMois) {
     try {
       const vues = new Map<string, GlossaireFile["sp"][number]>();
       for (const [nom, lire] of dezipper(await telechargerTout(ZIP))) {

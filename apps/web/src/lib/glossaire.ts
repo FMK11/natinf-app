@@ -4,7 +4,9 @@ import type { Texte } from "./types.ts";
 /** Passage de loi et identifiant Légifrance de l'article. */
 export interface Loi { texte: string; id: string }
 /** `sp` : titre, identifiant et texte, recopiés tels quels de Service-Public. `loi` : passage de LEGI par terme. */
-export interface GlossaireFile { controleLe: string; sp: [string, string, string][]; nouveaux: string[]; loi: Record<string, Loi> }
+export interface GlossaireFile { controleLe: string; sp: [string, string, string][]; nouveaux: string[]; loi: Record<string, Loi>; abr?: Abreviations }
+/** Glossaire NATINF du ministère de la Justice : abréviation, libellé, groupe. */
+export interface Abreviations { titre: string; lignes: [string, string, string][] }
 export interface Entree { terme: string; cle?: string; loi?: Loi; codes: number[]; ssmsi?: string; sp: { id: string; texte: string }[]; neuf: boolean }
 
 export const plat = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'").toLowerCase();
@@ -14,6 +16,15 @@ export function passage(t: TermeLoi, textes: Record<string, Texte>): Loi | undef
   if (!t.cle || !t.debut) return;
   const article = textes[t.cle], lignes = (article?.texte ?? "").split("\n").map((l) => l.trim()).filter(Boolean), i = lignes.findIndex((l) => l.startsWith(t.debut!));
   return i < 0 ? undefined : { texte: lignes.slice(i, i + (t.alineas ?? 1)).join("\n"), id: article.id };
+}
+
+const serre = (s: string) => plat(s).replace(/[^a-z0-9]/g, "");
+/** Abréviations trouvées : l'abréviation d'abord (« cpp » trouve C.P.P), puis tous les mots dans le libellé. */
+export function chercherAbr(lignes: Abreviations["lignes"], q: string): Abreviations["lignes"] {
+  const s = serre(q), mots = plat(q).split(/\s+/).filter(Boolean);
+  if (!s) return lignes;
+  const rang = ([a, l]: [string, string, string]) => { const x = serre(a), y = plat(l); return x === s ? 0 : x.startsWith(s) ? 1 : mots.every((m) => y.split(/[^a-z0-9]+/).some((w) => w.startsWith(m))) ? 2 : 3; };
+  return lignes.map((l) => [rang(l), l] as const).filter(([r]) => r < 3).sort((a, b) => a[0] - b[0]).map(([, l]) => l);
 }
 
 const OFFENSE = /^(infraction|délit|acte délictuel|acte illégal|crime)/i, FAIT = /^fait (de|d'|pour)/i;

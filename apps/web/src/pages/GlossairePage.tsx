@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CODES_SP, MOTS_LARGES, TERMES, TERMES_SSMSI } from "@/data/glossaire";
 import { reference } from "@/lib/articles";
 import { dateFr, getGlossaire, type Base } from "@/lib/data";
-import { assembler, plat, type Entree } from "@/lib/glossaire";
+import { assembler, chercherAbr, plat, type Abreviations, type Entree } from "@/lib/glossaire";
 import { useAsync, useBase } from "@/lib/hooks";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""), PAS = 30;
@@ -52,10 +52,32 @@ function Terme({ e, base }: { e: Entree; base: Base }) {
   );
 }
 
+function Sigles({ lignes, total }: { lignes: Abreviations["lignes"]; total?: () => void }) {
+  return (
+    <section aria-labelledby="abreviations" className="panneau space-y-3 p-5 sm:p-6">
+      <h2 id="abreviations">Abréviations NATINF</h2>
+      {[...new Set(lignes.map((l) => l[2]))].map((g) => (
+        <div key={g}>
+          {!total && <h3 className="text-sm font-semibold text-muted-foreground">{g}</h3>}
+          <dl className={total ? "" : "lg:columns-2 lg:gap-x-10"}>
+            {lignes.filter((l) => l[2] === g).map(([a, l]) => (
+              <div key={a} className="grid break-inside-avoid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 border-b border-border py-2 text-sm leading-snug last:border-0"><dt className="font-semibold [overflow-wrap:anywhere]">{a}</dt><dd>{l}</dd></div>
+            ))}
+          </dl>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-x-5">
+        {total && <button type="button" className={source} onClick={total}>Toutes les abréviations</button>}
+        <a className={source} href="https://www.justice.gouv.fr/documentation/ressources/liste-infractions-vigueur-nomenclature-natinf" target="_blank" rel="noreferrer">Ministère de la Justice<ExternalLink className="size-3.5" /></a>
+      </div>
+    </section>
+  );
+}
+
 export function GlossairePage() {
   const { data: base, ...etatBase } = useBase(), { data, ...etat } = useAsync(getGlossaire, []);
   const [params, setParams] = useSearchParams(), [n, setN] = useState(PAS);
-  const q = params.get("q") ?? "", lettre = params.get("lettre") ?? "", liees = params.has("liees"), cherche = useDeferredValue(plat(q.trim()));
+  const q = params.get("q") ?? "", lettre = params.get("lettre") ?? "", liees = params.has("liees"), abr = params.has("abr"), cherche = useDeferredValue(plat(q.trim()));
   const regler = (x: Record<string, string>) => {
     const p = new URLSearchParams(params);
     for (const [k, v] of Object.entries(x)) if (v) p.set(k, v); else p.delete(k);
@@ -70,6 +92,7 @@ export function GlossairePage() {
     const rang = (e: Entree) => { const t = plat(e.terme); return t === cherche ? 0 : t.startsWith(cherche) ? 1 : t.includes(cherche) ? 2 : e.sp.some((d) => plat(d.texte).includes(cherche)) ? 3 : 4; };
     return l.map((e) => [rang(e), e] as const).filter(([r]) => r < 4).sort((a, b) => a[0] - b[0]).map(([, e]) => e);
   }, [tous, cherche, lettre, liees]);
+  const sigles = data?.abr && (abr || cherche) ? chercherAbr(data.abr.lignes, cherche) : [];
   return (
     <div className="space-y-6">
       <h1>Glossaire</h1>
@@ -83,15 +106,18 @@ export function GlossairePage() {
       <Etat {...(etat.error || etat.loading ? etat : etatBase)} />
       {vus && <>
         <div role="group" aria-label="Filtrer" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-          <button type="button" data-teinte="tout" className="pilule shrink-0" aria-pressed={liees} onClick={() => regler({ liees: liees ? "" : "1" })}>Avec infraction</button>
+          <button type="button" data-teinte="tout" className="pilule shrink-0" aria-pressed={liees} onClick={() => regler({ liees: liees ? "" : "1", abr: "" })}>Avec infraction</button>
+          {data?.abr && <button type="button" data-teinte="tout" className="pilule shrink-0" aria-pressed={abr} onClick={() => regler({ abr: abr ? "" : "1", liees: "", lettre: "" })}>Abréviations NATINF</button>}
           {["", ...(lettres.has("0-9") ? ["0-9"] : []), ...ALPHABET].map((l) => (
-            <button key={l} type="button" data-teinte="tout" aria-pressed={lettre === l} disabled={l !== "" && !lettres.has(l)} onClick={() => regler({ lettre: l })}
+            <button key={l} type="button" data-teinte="tout" aria-pressed={!abr && lettre === l} disabled={l !== "" && !lettres.has(l)} onClick={() => regler({ lettre: l, abr: "" })}
               className={`pilule shrink-0 justify-center disabled:pointer-events-none disabled:opacity-35 ${l.length === 1 ? "min-w-10 !px-0" : ""}`}>{l || "Toutes"}</button>
           ))}
         </div>
-        <p role="status" className="text-sm text-muted-foreground">{vus.length ? `${vus.length.toLocaleString("fr-FR")} mot${vus.length > 1 ? "s" : ""}` : `Aucun mot${q && ` pour « ${q} »`}. Essayez un mot plus court, ou retirez les filtres.`}</p>
+        {abr && <p role="status" className="text-sm text-muted-foreground">{sigles.length ? `${sigles.length} abréviation${sigles.length > 1 ? "s" : ""}` : `Aucune abréviation pour « ${q} ». Essayez un mot plus court.`}</p>}
+        {sigles.length > 0 && <Sigles key={String(abr)} lignes={abr ? sigles : sigles.slice(0, 3)} total={abr ? undefined : () => regler({ abr: "1", liees: "", lettre: "", q: "" })} />}
+        {!abr && <><p role="status" className="text-sm text-muted-foreground">{vus.length ? `${vus.length.toLocaleString("fr-FR")} mot${vus.length > 1 ? "s" : ""}` : sigles.length ? "Aucun autre résultat" : `Aucun mot${q && ` pour « ${q} »`}. Essayez un mot plus court, ou retirez les filtres.`}</p>
         <div className="grid items-start gap-3 lg:grid-cols-2">{vus.slice(0, n).map((e) => <Terme key={e.terme} e={e} base={base!} />)}</div>
-        {vus.length > n && <Button variant="outline" className="w-full" onClick={() => setN(n + 60)}>Afficher la suite ({(vus.length - n).toLocaleString("fr-FR")})</Button>}
+        {vus.length > n && <Button variant="outline" className="w-full" onClick={() => setN(n + 60)}>Afficher la suite ({(vus.length - n).toLocaleString("fr-FR")})</Button>}</>}
       </>}
     </div>
   );

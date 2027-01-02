@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
-import { definitions, dezipper } from "../scripts/sync-glossaire.ts";
+import { abreviations, definitions, dezipper } from "../scripts/sync-glossaire.ts";
 import { CODES_SP, MOTS_LARGES, TERMES, TERMES_SSMSI } from "../src/data/glossaire.ts";
 import { parseRefs } from "../src/lib/articles.ts";
-import { assembler, codesDuMot, passage, plat, type GlossaireFile } from "../src/lib/glossaire.ts";
+import { assembler, chercherAbr, codesDuMot, passage, plat, type GlossaireFile } from "../src/lib/glossaire.ts";
 import type { NatinfFile, Texte } from "../src/lib/types.ts";
 
 const racine = new URL("../public/data/", import.meta.url), lire = (f: string) => JSON.parse(readFileSync(new URL(f, racine), "utf8"));
@@ -63,4 +63,13 @@ test("un mot nouveau de Service-Public reçoit ses codes seulement s'il nomme l'
   const d = performance.now();
   assembler(TERMES, TERMES_SSMSI, g, CODES_SP, MOTS_LARGES, rows.map((r) => [r[0], r[3]]));
   assert.ok(performance.now() - d < 1500);
+});
+
+test("abréviations NATINF : recopiées telles quelles, groupées, trouvées sans les points", () => {
+  const l = g.abr!.lignes;
+  assert.ok(l.length >= 80 && l.every((x) => x.every(Boolean)));
+  assert.deepEqual(chercherAbr(l, "cpp")[0].slice(0, 2), ["C.P.P", "code de procédure pénale"]);
+  assert.equal(chercherAbr(l, "sécurité int")[0][0], "C.S.I");
+  assert.equal(chercherAbr(l, "cambriolage").length, 0);
+  assert.throws(() => abreviations(Buffer.from("<html>erreur</html>")));
 });
