@@ -6,10 +6,12 @@ import { VERSION } from "@/lib/maj";
 import { Dialogue } from "@/components/dialogue";
 import { DecompteEntete } from "@/components/gav";
 import { Logo } from "@/components/Logo";
+import { MenuGroupe } from "@/components/menu";
 import { Button } from "@/components/ui/button";
 import { useAlertes, verifierListes } from "@/lib/alertes";
 import { COMPTES_ACTIFS } from "@/lib/compte";
-import { useEnLigne } from "@/lib/hooks";
+import { dateFr } from "@/lib/data";
+import { useBase, useEnLigne } from "@/lib/hooks";
 import { useGavs, veillerGav } from "@/lib/gavs";
 import { installer, useInstallable } from "@/lib/installation";
 import { useListesCommunes, useMementos } from "@/lib/mementos";
@@ -55,7 +57,7 @@ function Navigation() {
     <nav aria-label="Navigation principale" className="max-lg:verre max-lg:voile-bas max-lg:mx-auto max-lg:max-w-xl fixed inset-x-3 max-[359px]:inset-x-1 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 rounded-full p-1 lg:static lg:p-0">
       <ul className="flex lg:gap-1">
         {ONGLETS.map(({ to, label, icon: Icon }) => (
-          <li key={to} className="flex-1 lg:flex-none">
+          <li key={to} className={to === "/plus" ? "flex-1 lg:hidden" : "flex-1 lg:flex-none"}>
             <Link to={to} aria-label={to === "/carnet" && alertes ? `${label}, ${alertes} changement${alertes > 1 ? "s" : ""} à lire` : undefined} aria-current={(to === "/carnet" ? DANS_CARNET.test(pathname) : to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`)) ? "page" : undefined} className="relative group flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] max-[359px]:tracking-[-0.03em] font-medium text-foreground/75 hover:text-foreground focus-visible:-outline-offset-2 aria-[current=page]:bg-foreground/10 aria-[current=page]:text-foreground lg:h-10 lg:px-2.5 xl:px-3.5 lg:text-[0.9375rem] lg:hover:bg-foreground/8 lg:aria-[current=page]:bg-bouton lg:aria-[current=page]:text-bouton-texte">
               <span className="grid place-items-center lg:hidden"><Icon className="size-5" strokeWidth={1.75} /></span>
               {label}
@@ -63,6 +65,7 @@ function Navigation() {
             </Link>
           </li>
         ))}
+        <li className="hidden lg:block"><MenuGroupe /></li>
       </ul>
     </nav>
   );
@@ -103,10 +106,28 @@ function Marque({ enLigne }: { enLigne: boolean }) {
 /** Version en ligne et année en cours, relue à chaque changement de page. */
 function PiedDePage() {
   useLocation();
+  const v = useBase().data?.veille, lien = "inline-flex min-h-10 items-center hover:text-foreground lg:min-h-8", titre = "pb-1 font-sans text-sm font-semibold text-foreground";
   return (
-    <footer className="no-print mt-16 flex flex-col gap-3 border-t border-border pt-6 pb-32 text-sm text-muted-foreground md:flex-row md:justify-between lg:pb-8">
-      <p>Information non officielle, seul Légifrance fait foi<br /><span className="font-mono text-[0.9em]">NAT-INF v.{VERSION}, {new Date().getFullYear()}</span></p>
-      <p className="flex flex-wrap gap-x-5 gap-y-2"><Link to="/sources" className="hover:text-foreground">Sources et veille</Link><Link to="/confidentialite" className="hover:text-foreground">Confidentialité</Link><Link to="/contact" className="hover:text-foreground">Contact</Link></p>
+    <footer className="no-print mt-16 space-y-8 border-t border-border pb-32 pt-8 text-sm text-muted-foreground lg:pb-8">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[1fr_2fr_1fr]">
+        <nav aria-labelledby="pied-app"><h2 id="pied-app" className={titre}>L'application</h2>
+          <ul>{[["/mementos", "Mémentos"], ["/outils", "Outils"], ["/glossaire", "Glossaire"], ["/nouvelles-lois", "Nouvelles lois"]].map(([to, t]) => <li key={to}><Link to={to} className={lien}>{t}</Link></li>)}</ul>
+        </nav>
+        <section aria-labelledby="pied-sources" className="col-span-2 row-start-2 md:col-span-1 md:row-start-auto"><h2 id="pied-sources" className={titre}>Sources officielles</h2>
+          <ul>
+            <li><a className={lien} href="https://www.data.gouv.fr/datasets/liste-des-infractions-en-vigueur-de-la-nomenclature-natinf" target="_blank" rel="noreferrer">Liste NATINF, ministère de la Justice{v && `, publiée le ${dateFr(v.natinfPublieLe)}`}</a></li>
+            <li><a className={lien} href="https://www.legifrance.gouv.fr/" target="_blank" rel="noreferrer">Textes de loi, Légifrance{v?.textesAu && `, à jour au ${dateFr(v.textesAu)}`}</a></li>
+            <li><Link to="/sources" className={lien}>Toutes les sources et la veille</Link></li>
+          </ul>
+        </section>
+        <nav aria-labelledby="pied-infos"><h2 id="pied-infos" className={titre}>Informations</h2>
+          <ul>{[["/confidentialite", "Confidentialité"], ["/contact", "Contact"]].map(([to, t]) => <li key={to}><Link to={to} className={lien}>{t}</Link></li>)}</ul>
+        </nav>
+      </div>
+      <div className="flex flex-col gap-2 border-t border-border pt-5 md:flex-row md:justify-between">
+        <p>Information non officielle, seul Légifrance fait foi</p>
+        <p className="font-mono text-[0.9em]">NAT-INF v.{VERSION}, {new Date().getFullYear()}</p>
+      </div>
     </footer>
   );
 }
@@ -117,7 +138,7 @@ function BoutonCompte() {
   if (!COMPTES_ACTIFS || (loading && s === undefined)) return null;
   if (!s) return (
     <>
-      {!gav && <Button size="sm" variant="ghost" className="hidden xl:inline-flex" asChild><Link to="/compte?creer=1">Créer un compte</Link></Button>}
+      {!gav && <Button size="sm" variant="ghost" className="hidden min-[1360px]:inline-flex" asChild><Link to="/compte?creer=1">Créer un compte</Link></Button>}
       <Button size="sm" variant="outline" className="max-sm:size-10 max-sm:border-transparent max-sm:bg-transparent max-sm:px-0" asChild><Link to="/compte" aria-label="Connexion"><CircleUserRound className="size-5 sm:size-4" strokeWidth={1.75} /><span className="max-sm:hidden">Connexion</span></Link></Button>
     </>
   );

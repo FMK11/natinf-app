@@ -20,6 +20,7 @@ import { REGLES_GENERALES } from "@/lib/peines";
 import { parseRefs } from "@/lib/articles";
 import { peineDans, type PeineAu } from "@/lib/resume";
 import { texteDuChef } from "@/lib/prevention";
+import { ajouterRecente } from "@/lib/recentes";
 import { voisins, type Voisin } from "@/lib/proches";
 
 export function InfractionPage() {
@@ -27,6 +28,7 @@ export function InfractionPage() {
   const { data: base, ...etat } = useBase();
   const navigate = useNavigate();
   useEffect(() => { if (n) compterConsultation(n); }, [n]);
+  useEffect(() => { if (base?.get(n)) ajouterRecente(n); }, [base, n]);
   if (!base) return <Etat {...etat} />;
   const d = base.get(n);
   return (

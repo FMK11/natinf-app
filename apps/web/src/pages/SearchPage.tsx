@@ -5,6 +5,7 @@ import { Etat, Fiches, flechesResultats, Liens } from "@/components/commun";
 import { RechercheParFaits } from "@/components/faits";
 import { Segments } from "@/components/formulaire";
 import { Nouveautes } from "@/components/nouveautes";
+import { VuesRecemment } from "@/components/recentes";
 import { Button } from "@/components/ui/button";
 import { PROFILS } from "@/data/contenus";
 import { icone } from "@/data/icones";
@@ -96,6 +97,7 @@ export function SearchPage() {
       )}
       {base && accueil && (
         <div className="space-y-12 pt-4 sm:pt-6">
+          <VuesRecemment base={base} />
           <Nouveautes base={base} />
           <section className="space-y-5">
             <h2 className="sm:text-2xl">Outils</h2>

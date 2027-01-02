@@ -49,5 +49,8 @@ export function composer(autos: Nouveaute[], lignes: LigneNouveaute[], jour: str
   });
 }
 
+/** Nouveautés déjà ouvertes, sur cet appareil. Les plus anciennes sortent : elles ne sont plus affichées depuis longtemps. */
+export const marquer = (lues: string[], ids: string[]) => [...new Set([...lues, ...ids])].slice(-80);
+
 /** Page de l'app ou adresse https, rien d'autre. */
 export const lienValide = (s: string) => s === "" || /^\/(?!\/)\S*$/.test(s) || /^https:\/\/[^\s/]+\.\S+$/.test(s);

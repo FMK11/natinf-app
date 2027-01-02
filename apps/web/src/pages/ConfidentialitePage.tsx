@@ -87,6 +87,7 @@ export function ConfidentialitePage() {
       <Bloc id="appareil" titre="Ce qui reste sur votre appareil">
         <Liste>
           <li><strong className="font-semibold">Recherches :</strong> elles se font sur l'appareil et ne sont pas envoyées.</li>
+          <li><strong className="font-semibold">Fiches vues récemment :</strong> les numéros des 10 dernières fiches ouvertes restent sur l'appareil, visibles sur l'accueil par toute personne qui utilise votre session. Le bouton Effacer les supprime.</li>
           <li><strong className="font-semibold">Recherche par IA :</strong> le modèle tourne sur l'appareil. Les faits décrits ne sont ni envoyés ni enregistrés, et s'effacent à la fermeture de l'app.</li>
           <li><strong className="font-semibold">Dictée :</strong> le micro ne s'ouvre que si vous touchez Dicter. Le son est transcrit par l'appareil, gardé en mémoire le temps de la transcription, puis oublié. Il n'est ni envoyé ni enregistré.</li>
           <li><strong className="font-semibold">Gardes à vue :</strong> la fiche ne demande jamais l'identité de la personne. Elle reste sur l'appareil, comme son décompte. Les alarmes d'agenda ne contiennent que l'heure et un numéro de personne ; si votre agenda est synchronisé, elles le suivent.</li>

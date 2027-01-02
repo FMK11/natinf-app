@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { BookMarked, ChartColumn, Check, CircleUserRound, Compass, Download, FileText, HardDrive, History, Mail, Scale, Share2, ShieldCheck } from "lucide-react";
-import { Liens } from "@/components/commun";
+import { Check, Download, Share2 } from "lucide-react";
+import { GroupesDuMenu } from "@/components/menu";
 import { CarteMaj } from "@/components/maj";
 import { Button } from "@/components/ui/button";
 import { dateFr, telechargerTextes } from "@/lib/data";
-import { useSession } from "@/lib/session";
 import { ADRESSE, installer, partager, useInstallable } from "@/lib/installation";
 
 function Partage() {
@@ -46,22 +45,10 @@ function HorsLigne() {
 }
 
 export function PlusPage() {
-  const s = useSession().data;
   return (
     <div className="space-y-8">
       <h1>Plus</h1>
-      <Liens colonnes items={[
-        { to: "/nouvelles-lois", titre: "Nouvelles lois", detail: "Ce qui a changé depuis juin 2025 et ce qui arrive", icon: Scale },
-        { to: "/parcourir", titre: "Parcourir", detail: "Par métier, thème ou catégorie", icon: Compass },
-        { to: "/codes", titre: "Codes en PDF", detail: "Code pénal, de la route, de procédure pénale et 75 autres", icon: FileText },
-        { to: "/dictionnaire", titre: "Dictionnaire juridique", detail: "Définitions des termes de droit", icon: BookMarked },
-        { to: "/stockage", titre: "Espace de stockage", detail: "Voir et supprimer ce que l'app garde", icon: HardDrive },
-        { to: "/changements", titre: "Derniers changements", detail: "Infractions créées, modifiées, supprimées", icon: History },
-        { to: "/sources", titre: "Sources et veille", detail: "Dates de contrôle et points à revérifier", icon: ShieldCheck },
-        { to: "/stats", titre: "Statistiques", detail: "Répartition de la nomenclature", icon: ChartColumn },
-        { to: "/compte", titre: s ? "Mon compte" : "Connexion ou inscription", detail: s ? `Connecté : ${s.profil?.pseudo ?? s.user.email}` : "Pour signaler une erreur et suivre la réponse", icon: CircleUserRound },
-        { to: "/contact", titre: "Contact", detail: "Question ou demande sur vos données", icon: Mail },
-      ]} />
+      <GroupesDuMenu />
       <div className="grid items-start gap-4 lg:grid-cols-2"><Partage /><CarteMaj /><HorsLigne /></div>
     </div>
   );
