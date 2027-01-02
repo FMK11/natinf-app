@@ -8,7 +8,7 @@ import { LIENS_OUTILS } from "@/pages/ToolsPage";
 
 interface Entree { to: string; titre: string; detail?: string; icon: LucideIcon }
 /** Toutes les pages, rangées une seule fois : menu de l'ordinateur et page « Plus » du téléphone. */
-const GROUPES: { titre: string; items: Entree[] }[] = [
+export const GROUPES: { titre: string; items: Entree[] }[] = [
   { titre: "Chercher", items: [
     { to: "/", titre: "Recherche", detail: "Numéro, mots ou article", icon: Search },
     { to: "/?mode=faits", titre: "Décrire les faits", detail: "L'IA propose les infractions, sur l'appareil", icon: Sparkles },

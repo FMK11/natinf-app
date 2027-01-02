@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, Mic, Square } from "lucide-react";
 import { demander } from "@/components/dialogue";
-import { Champ } from "@/components/formulaire";
+import { Champ, Reste } from "@/components/formulaire";
 import { Button } from "@/components/ui/button";
 import type { ReponseDictee } from "@/ia/dictee.worker";
 
@@ -97,7 +97,7 @@ export function ZoneTexte({ label, value, onChange, rows = 5, max = 8000, aide }
   return (
     <div className="space-y-2">
       <Champ label={label} aide={aide}><textarea className="champ h-auto py-3 leading-relaxed" rows={rows} maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} /></Champ>
-      <Dictee onTexte={(t) => onChange(ajouterTexte(texte.current, t).slice(0, max))} />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"><Dictee onTexte={(t) => onChange(ajouterTexte(texte.current, t).slice(0, max))} />{value.length > max * 0.8 && <Reste n={value.length} max={max} />}</div>
     </div>
   );
 }

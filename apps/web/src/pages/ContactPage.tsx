@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CircleCheck, Clock3, Scale, ShieldCheck } from "lucide-react";
-import { Champ, Formulaire, val } from "@/components/formulaire";
+import { Champ, Formulaire, val, Zone } from "@/components/formulaire";
 import { Button } from "@/components/ui/button";
 import { COMPTES_ACTIFS, envoyerMessage } from "@/lib/compte";
 
@@ -14,7 +14,6 @@ const MAX = 3000;
 
 export function ContactPage() {
   const [envoye, setEnvoye] = useState("");
-  const [longueur, setLongueur] = useState(0);
   if (!COMPTES_ACTIFS) return <div className="space-y-3"><h1>Contact</h1><p className="max-w-prose leading-relaxed">Le formulaire n'est pas encore ouvert sur cette version.</p></div>;
   return (
     <div className="grid gap-8 py-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14 lg:py-10">
@@ -43,9 +42,9 @@ export function ContactPage() {
             setEnvoye(val(f, "email")); return "";
           }}>
             <Champ label="Votre adresse e-mail"><input className="champ" type="email" name="email" required maxLength={254} autoComplete="email" /></Champ>
-            <Champ label="Message"><textarea className="champ h-auto resize-y py-3" name="message" rows={7} required minLength={10} maxLength={MAX} onChange={(e) => setLongueur(e.target.value.length)} /></Champ>
+            <Champ label="Message"><Zone className="resize-y" name="message" rows={7} required minLength={10} maxLength={MAX} /></Champ>
             <div className="hidden" aria-hidden="true"><input name="site" tabIndex={-1} autoComplete="off" /></div>
-            <p className="flex justify-between gap-4 text-sm text-muted-foreground"><span><Link className="lien" to="/confidentialite">Confidentialité</Link><span className="sm:hidden">. Aucun élément de procédure, message effacé au bout d'un an.</span></span><span className="shrink-0 tabular-nums">{longueur.toLocaleString("fr-FR")} / {MAX.toLocaleString("fr-FR")}</span></p>
+            <p className="text-sm text-muted-foreground"><Link className="lien" to="/confidentialite">Confidentialité</Link><span className="sm:hidden">. Aucun élément de procédure, message effacé au bout d'un an.</span></p>
           </Formulaire>
         )}
       </div>

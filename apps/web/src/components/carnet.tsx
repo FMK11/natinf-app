@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CircleCheck, LockKeyhole } from "lucide-react";
 import { demander } from "@/components/dialogue";
-import { Champ, Formulaire, val } from "@/components/formulaire";
+import { Champ, Formulaire, val, Zone } from "@/components/formulaire";
 import { Button } from "@/components/ui/button";
 import { COMPTES_ACTIFS, demanderDeblocage, monDeblocage } from "@/lib/compte";
 import { dateFr } from "@/lib/data";
@@ -52,7 +52,7 @@ function Verrou({ id, genre, j, changer }: { id: string; genre: "dossier" | "ast
         : attente ? <p role="status" className="flex flex-wrap items-center gap-3 text-sm"><span className="etiquette" data-teinte="c5">Demande envoyée le {dateFr(d.created_at)}</span><button type="button" className="lien" onClick={reload}>Voir si elle est acceptée</button></p>
         : ouvert ? (
           <Formulaire envoi="Envoyer la demande" action={async (f) => { await demanderDeblocage(id, genre, j.date, val(f, "motif")); setOuvert(false); reload(); return ""; }}>
-            <Champ label="Motif de la demande" aide="Seuls le jour et ce motif sont envoyés, jamais vos notes. N'y mettez aucun nom."><textarea autoFocus name="motif" className="champ h-auto py-3" rows={3} required minLength={5} maxLength={300} /></Champ>
+            <Champ label="Motif de la demande" aide="Seuls le jour et ce motif sont envoyés, jamais vos notes. N'y mettez aucun nom."><Zone autoFocus name="motif" rows={3} required minLength={5} maxLength={300} /></Champ>
           </Formulaire>
         ) : <div className="flex flex-wrap items-center gap-4"><Button size="sm" variant="outline" onClick={() => setOuvert(true)}>Demander le déblocage</Button>{d?.status === "rejected" && <span className="text-sm text-muted-foreground">Dernière demande refusée</span>}</div>}
       {error && <p role="alert" className="text-sm text-erreur">{error}</p>}

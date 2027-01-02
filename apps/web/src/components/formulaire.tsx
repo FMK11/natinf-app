@@ -1,9 +1,25 @@
-import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { Button } from "@/components/ui/button";
 
 export const Champ = ({ label, aide, children }: { label: string; aide?: string; children: ReactNode }) => (
   <label className="block space-y-2 text-sm font-medium"><span>{label}</span>{children}{aide && <span className="block font-normal text-muted-foreground">{aide}</span>}</label>
 );
+
+/** Caractères restants. Un lecteur d'écran n'est prévenu qu'à l'approche de la limite. */
+export function Reste({ n, max }: { n: number; max: number }) {
+  const r = Math.max(0, max - n), pres = r <= max / 10;
+  return (
+    <span className={`block text-right text-sm tabular-nums ${!r ? "font-medium text-erreur" : pres ? "font-medium text-foreground" : "font-normal text-muted-foreground"}`}>
+      <span aria-hidden="true">{r ? `${r.toLocaleString("fr-FR")} caractère${r > 1 ? "s" : ""} restant${r > 1 ? "s" : ""}` : "Limite atteinte"}</span>
+      <span role="status" className="sr-only">{!r ? "Limite atteinte" : pres ? "Bientôt à la limite de caractères" : ""}</span>
+    </span>
+  );
+}
+/** Zone de texte avec le nombre de caractères restants, à placer dans un `Champ`. */
+export function Zone({ className = "", onChange, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement> & { maxLength: number }) {
+  const [n, setN] = useState(String(p.defaultValue ?? "").length);
+  return <><textarea {...p} className={`champ h-auto py-3 ${className}`} onChange={(e) => { setN(e.target.value.length); onChange?.(e); }} /><Reste n={p.value === undefined ? n : String(p.value).length} max={p.maxLength} /></>;
+}
 
 /** Formulaire avec état d'envoi, message de réussite et message d'erreur. */
 export function Formulaire({ action, envoi, large, children }: { action: (f: FormData) => Promise<string>; envoi: string; large?: boolean; children: ReactNode }) {

@@ -2,7 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
 import { LayoutDashboard, MessageSquareText, UserRound } from "lucide-react";
 import { Cartouche, Etat } from "@/components/commun";
-import { Champ, Formulaire, Segments, val } from "@/components/formulaire";
+import { Champ, Formulaire, Segments, val, Zone } from "@/components/formulaire";
 import { Carte, Espace, Indicateur, Indicateurs, Vide } from "@/components/tableau";
 import { demander } from "@/components/dialogue";
 import { Button } from "@/components/ui/button";
@@ -160,7 +160,7 @@ function Suggestions({ liste }: { liste: Liste }) {
         }}>
           <Champ label="Type"><select className="champ" name="type">{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Champ>
           <Champ label="Code NATINF (facultatif)"><input className="champ" name="natinf" inputMode="numeric" pattern="\d{1,6}" title="Un numéro NATINF" defaultValue={params.get("natinf") ?? ""} /></Champ>
-          <Champ label="Message" aide="N'indiquez aucun nom ni élément de procédure en cours."><textarea className="champ h-auto py-3" name="message" rows={4} required minLength={5} maxLength={2000} /></Champ>
+          <Champ label="Message" aide="N'indiquez aucun nom ni élément de procédure en cours."><Zone name="message" rows={4} required minLength={5} maxLength={2000} /></Champ>
         </Formulaire>
       </Carte>
       <Carte titre="Suivi">

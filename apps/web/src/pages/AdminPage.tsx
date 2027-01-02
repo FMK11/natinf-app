@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDownRight, ArrowUpRight, ChevronRight, CircleCheck, LayoutDashboard, LockKeyholeOpen, Mail, MessageSquareText, ListChecks, Megaphone, NotebookText } from "lucide-react";
 import { Cartouche, Etat } from "@/components/commun";
-import { Champ, Formulaire, Segments, val } from "@/components/formulaire";
+import { Champ, Formulaire, Segments, val, Zone } from "@/components/formulaire";
 import { Carte, Courbe, Espace, Indicateur, Indicateurs, Vide } from "@/components/tableau";
 import { disparus, SelectionsAdmin } from "@/components/mementos-admin";
 import { NouveautesAdmin } from "@/components/nouveautes-admin";
@@ -218,7 +218,7 @@ function Fil({ m, onOk }: { m: Message; onOk: () => void }) {
       {ouvert ? (
         <div className="space-y-3 border-t border-border pt-4 motion-safe:animate-entree">
           <Formulaire envoi="Envoyer la réponse" action={async (f) => { await repondreMessage(m.id, val(f, "reponse")); setOuvert(false); onOk(); return ""; }}>
-            <Champ label={`Réponse à ${m.email}`} aide="Le message d'origine est cité sous votre réponse."><textarea autoFocus className="champ h-auto py-3" name="reponse" rows={6} required minLength={2} maxLength={5000} /></Champ>
+            <Champ label={`Réponse à ${m.email}`} aide="Le message d'origine est cité sous votre réponse."><Zone autoFocus name="reponse" rows={6} required minLength={2} maxLength={5000} /></Champ>
           </Formulaire>
           <p className="text-sm text-muted-foreground">Un souci d'envoi ? <a className="lien" href={`mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent("Votre message à NAT-INF")}`}>Répondre depuis votre messagerie</a></p>
         </div>
@@ -250,7 +250,7 @@ function Moderation({ s, onOk }: { s: Suggestion; onOk: () => void }) {
       </div>
       {s.natinf && <Link className="lien text-sm" to={`/infraction/${s.natinf}`}>Fiche NATINF {s.natinf}</Link>}
       <p className="whitespace-pre-line break-words leading-relaxed">{s.message}</p>
-      <Champ label="Réponse (facultative)" aide="Visible par l'auteur dans son compte"><textarea className="champ h-auto py-3" rows={2} maxLength={2000} value={reponse} onChange={(e) => setReponse(e.target.value)} /></Champ>
+      <Champ label="Réponse (facultative)" aide="Visible par l'auteur dans son compte"><Zone rows={2} maxLength={2000} value={reponse} onChange={(e) => setReponse(e.target.value)} /></Champ>
       <div className="flex gap-2">
         <Button size="sm" disabled={occupe} onClick={() => agir("approved")}>Retenir</Button>
         <Button size="sm" variant="outline" disabled={occupe} onClick={() => agir("rejected")}>Écarter</Button>

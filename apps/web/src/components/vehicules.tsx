@@ -1,16 +1,27 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { ZoomIn } from "lucide-react";
 import { Cartouche } from "@/components/commun";
+import { Visionneuse } from "@/components/visionneuse";
 import { CATEGORIES, CONTROLES, image, photo, type IdPhoto } from "@/data/vehicules";
 import { useBase } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
-export const Photo = ({ id, className = "aspect-[3/2]" }: { id: IdPhoto; className?: string }) => { const p = photo(id); return (
-  <figure className="min-w-0 flex-1">
-    <img src={image(id)} alt={p.modele} loading="lazy" decoding="async" className={cn("w-full bg-muted object-cover", className)} />
-    <figcaption className="px-5 pt-2 text-xs leading-relaxed text-muted-foreground">{p.modele}. Photo : <a className="underline underline-offset-2" href={p.url} target="_blank" rel="noreferrer">{p.auteur}</a>, {p.licence}</figcaption>
-  </figure>
-); };
+export function Photo({ id, className = "aspect-[3/2]" }: { id: IdPhoto; className?: string }) {
+  const p = photo(id), [grande, setGrande] = useState(false);
+  const legende = <>{p.modele}. Photo : <a className="underline underline-offset-2" href={p.url} target="_blank" rel="noreferrer">{p.auteur}</a>, {p.licence}</>;
+  return (
+    <figure className="min-w-0 flex-1">
+      <button type="button" onClick={() => setGrande(true)} aria-label={`Agrandir la photo : ${p.modele}`} className="relative block w-full cursor-zoom-in focus-visible:-outline-offset-2">
+        <img src={image(id)} alt="" loading="lazy" decoding="async" className={cn("w-full bg-muted object-cover", className)} />
+        <span aria-hidden="true" className="no-print absolute bottom-2 right-2 grid size-9 place-items-center rounded-full border border-border bg-card"><ZoomIn className="size-4" /></span>
+      </button>
+      <figcaption className="px-5 pt-2 text-xs leading-relaxed text-muted-foreground">{legende}</figcaption>
+      {grande && <Visionneuse src={image(id)} titre={p.modele} legende={legende} fermer={() => setGrande(false)} />}
+    </figure>
+  );
+}
+
 
 /** Codes NATINF du véhicule : plaque et libellé, vers la fiche. */
 export function Codes({ codes }: { codes: number[] }) {

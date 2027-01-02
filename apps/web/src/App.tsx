@@ -6,6 +6,7 @@ import { VERSION } from "@/lib/maj";
 import { Dialogue } from "@/components/dialogue";
 import { DecompteEntete } from "@/components/gav";
 import { Logo } from "@/components/Logo";
+import { Palette } from "@/components/palette";
 import { MenuGroupe } from "@/components/menu";
 import { Button } from "@/components/ui/button";
 import { useAlertes, verifierListes } from "@/lib/alertes";
@@ -224,6 +225,7 @@ export default function App() {
         </div>
         <Veilleur />
         <Dialogue />
+        <Palette />
       </SessionProvider>
     </HashRouter>
   );

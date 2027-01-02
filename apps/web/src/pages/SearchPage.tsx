@@ -28,10 +28,13 @@ export function SearchPage() {
 
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      if ((e.key === "/" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) || (e.key === "k" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); input.current?.focus(); }
+      const k = e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+      if (!input.current || document.querySelector("dialog[open]") || !(k || (e.key === "/" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)))) return;
+      e.preventDefault(); input.current.focus(); input.current.select();
     };
-    addEventListener("keydown", f);
-    return () => removeEventListener("keydown", f);
+    // Avant la palette, qui laisse la main si le champ est déjà là
+    addEventListener("keydown", f, true);
+    return () => removeEventListener("keydown", f, true);
   }, []);
 
   const recherche = useDeferredValue(q);
@@ -55,7 +58,7 @@ export function SearchPage() {
             <input ref={input} type="search" value={q} onChange={(e) => set("q", e.target.value)} aria-label="Numéro NATINF, mots ou article de loi" placeholder="Numéro, mots ou article" autoComplete="off" enterKeyHint="search"
               className="h-full min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-foreground/70 sm:text-xl [&::-webkit-search-cancel-button]:hidden" />
             {q ? <button onClick={() => { set("q"); input.current?.focus(); }} aria-label="Effacer" className="grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><X className="size-5" /></button>
-              : <kbd aria-hidden="true" className="pointer-events-none mr-3 hidden h-7 min-w-7 place-items-center rounded-md border border-border font-sans text-sm text-muted-foreground pointer-fine:grid">/</kbd>}
+              : <kbd aria-hidden="true" className="pointer-events-none mr-3 hidden h-7 min-w-7 place-items-center rounded-md border border-border px-2 font-sans text-sm text-muted-foreground pointer-fine:grid">{/Mac/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>}
           </div>
           <div role="group" aria-label="Gravité" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
             <button type="button" className="pilule" data-teinte="tout" aria-pressed={!filtre} onClick={() => set("gravite")}>Tout</button>
