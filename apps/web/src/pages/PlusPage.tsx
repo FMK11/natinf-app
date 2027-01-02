@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Check, Download, Share2 } from "lucide-react";
+import { Download, Share2 } from "lucide-react";
+import { Coche } from "@/components/commun";
 import { GroupesDuMenu } from "@/components/menu";
 import { CarteMaj } from "@/components/maj";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ function Partage() {
       <p className="text-muted-foreground">Adresse à donner à un collègue</p>
       <p className="text-2xl font-semibold tracking-tight">{ADRESSE}</p>
       <div className="flex flex-wrap gap-3">
-        <Button variant="outline" onClick={envoyer}>{etat ? <Check className="size-4" /> : <Share2 className="size-4" />}{etat || "Partager le lien"}</Button>
+        <Button variant="outline" onClick={envoyer}>{etat ? <Coche /> : <Share2 className="size-4" />}{etat || "Partager le lien"}</Button>
         {installable && <Button onClick={installer}><Download className="size-4" />Installer l'application</Button>}
       </div>
     </section>

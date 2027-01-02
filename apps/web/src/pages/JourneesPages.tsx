@@ -48,15 +48,15 @@ const Introuvable = ({ to, children }: { to: string; children: string }) => <div
 /** Éléments repliables d'une journée. Le contenu se fige quand la journée est verrouillée. */
 function Repliable({ k, titre, heures, ouverte, onOuvrir, fige, children }: { k: number; titre: string; heures: string; ouverte: boolean; onOuvrir: (o: boolean) => void; fige: boolean; children: ReactNode }) {
   return (
-    <li><details className="panneau overflow-hidden" open={ouverte} onToggle={(e) => { if (e.currentTarget.open !== ouverte) onOuvrir(e.currentTarget.open); }}>
+    <li><details className="panneau repli overflow-hidden" open={ouverte} onToggle={(e) => { if (e.currentTarget.open !== ouverte) onOuvrir(e.currentTarget.open); }}>
       <summary className="flex min-h-14 items-center gap-4 px-5 py-3 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:px-6"><span className="font-semibold">{k + 1}. {titre || "Intervention"}</span><span className="ml-auto shrink-0 text-sm tabular-nums text-muted-foreground">{heures}</span></summary>
       <fieldset disabled={fige} className="min-w-0 space-y-6 border-t border-border p-5 sm:p-6">{children}</fieldset>
     </details></li>
   );
 }
 const heures = (x: { debut: string; fin: string }) => [x.debut, x.fin].filter(Boolean).join(" à ");
-const effacable = (vide: boolean) => (vide ? Promise.resolve(true) : demander({ titre: "Supprimer cette intervention ?", texte: "Elle sera effacée de cet appareil.", action: "Supprimer", danger: true }));
-const supprimable = (j: Journee, n: number) => demander({ titre: "Supprimer cette journée ?", texte: `${jourLong(j.date)} et ses ${pl(n, "intervention")} seront effacés de cet appareil. Les PDF déjà exportés restent dans votre dossier.`, action: "Supprimer", danger: true });
+const effacable = (vide: boolean) => (vide ? Promise.resolve(true) : demander({ titre: "Supprimer cette intervention ?", texte: "Elle sera effacée de cet appareil.", action: "Supprimer", danger: true, maintenir: true }));
+const supprimable = (j: Journee, n: number) => demander({ titre: "Supprimer cette journée ?", texte: `${jourLong(j.date)} et ses ${pl(n, "intervention")} seront effacés de cet appareil. Les PDF déjà exportés restent dans votre dossier.`, action: "Supprimer", danger: true, maintenir: true });
 
 export function DossiersPage() {
   const { id } = useParams();

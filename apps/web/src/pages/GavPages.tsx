@@ -68,7 +68,7 @@ function FicheGav({ id }: { id: string }) {
     if (v.prolongations.length && !(await demander({ titre: "Changer de régime ?", texte: "Les prolongations déjà notées seront retirées : leurs durées dépendent du régime.", action: "Changer" }))) return;
     changer({ regime, prolongations: [] });
   };
-  const supprimer = async () => { if (await demander({ titre: "Supprimer cette fiche ?", texte: `${nomGav(v)} sera effacée de cet appareil${active(v) ? ", et son décompte arrêté" : ""}. Exportez-la en PDF d'abord si besoin.`, action: "Supprimer", danger: true })) { await oublier(); navigate("/gav", { replace: true }); } };
+  const supprimer = async () => { if (await demander({ titre: "Supprimer cette fiche ?", texte: `${nomGav(v)} sera effacée de cet appareil${active(v) ? ", et son décompte arrêté" : ""}. Exportez-la en PDF d'abord si besoin.`, action: "Supprimer", danger: true, maintenir: true })) { await oublier(); navigate("/gav", { replace: true }); } };
   const exporterPdf = () => exporter(async () => (await import("@/lib/pdf")).pdfGav(v, (n) => base.get(n), droits?.langues.find((l) => l.code === v.langue)?.nom ?? ""));
   return (
     <div className="space-y-6">

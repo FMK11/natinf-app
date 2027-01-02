@@ -60,9 +60,9 @@ test("un mot nouveau de Service-Public reçoit ses codes seulement s'il nomme l'
     assert.deepEqual(codes, [...new Set(codes)].sort((a, b) => a - b), t);
     for (const n of codes) assert.ok(parCode.has(n), `${t} : ${n}`);
   }
-  const d = performance.now();
+  const d = process.cpuUsage(); // temps de calcul, et non heure : un ordinateur chargé ne fausse pas la mesure
   assembler(TERMES, TERMES_SSMSI, g, CODES_SP, MOTS_LARGES, rows.map((r) => [r[0], r[3]]));
-  assert.ok(performance.now() - d < 1500);
+  assert.ok(process.cpuUsage(d).user < 1_500_000);
 });
 
 test("abréviations NATINF : recopiées telles quelles, groupées, trouvées sans les points", () => {

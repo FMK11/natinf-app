@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowDown, ArrowLeft, Check, Copy, Download, ExternalLink, FolderPlus, GitCompareArrows, ListPlus, Star } from "lucide-react";
-import { ARevoir, Article, Cartouche, Etat, ouvrirArticle, Repli } from "@/components/commun";
+import { ArrowDown, ArrowLeft, Copy, Download, ExternalLink, FolderPlus, GitCompareArrows, ListPlus, Star } from "lucide-react";
+import { ARevoir, Article, Cartouche, Coche, Etat, ouvrirArticle, Repli } from "@/components/commun";
+import { PanneauArticle } from "@/components/panneau-article";
 import { ChefDePrevention, useCirconstances } from "@/components/prevention";
 import { MaNote } from "@/pages/CarnetPages";
 import { Button } from "@/components/ui/button";
@@ -85,7 +86,9 @@ function DateDesFaits({ d, jour, set }: { d: Infraction; jour: string; set: (j: 
 function Fiche({ d, base, alertes }: { d: Infraction; base: Base; alertes: ReactNode }) {
   const [copie, setCopie] = useState<"" | "ok" | "ko">("");
   const [c, setC] = useCirconstances();
-  const [ouvert, setOuvert] = useState(false);
+  const [ouvert, setOuvert] = useState(false), [article, setArticle] = useState("");
+  // Téléphone : l'article vient par-dessus, sans perdre sa place. Écran large : il s'ouvre dans la page
+  const lire = (cle: string) => (matchMedia("(max-width: 767px)").matches ? setArticle(cle) : ouvrirArticle(cle));
   const r = useAsync(() => getRedaction(d.natinf), [d.natinf]).data;
   const jour = c.date && c.date < jourLocal() ? c.date : "";
   const peine = usePeine(d, jour);
@@ -117,14 +120,14 @@ function Fiche({ d, base, alertes }: { d: Infraction; base: Base; alertes: React
           <span className="font-medium text-muted-foreground">{libelleNature(d.nature, d.classe)}</span>
         </div>
         <h1 className="max-w-[60ch] font-sans text-lg leading-normal sm:text-xl">{d.qualification}</h1>
-        <Sanction d={d} releve={peine} />
-        <VersArticles d={d} releve={peine} />
+        <Sanction d={d} releve={peine} lire={lire} />
+        <VersArticles d={d} releve={peine} lire={lire} />
         <DateDesFaits d={d} jour={jour} set={(date) => setC({ date })} />
         {alertes}
       </header>
       <aside className="no-print relative z-[1] space-y-2 lg:sticky lg:top-28 lg:row-span-2 lg:self-start">
         <div className="flex flex-wrap gap-2">
-          <Button className="flex-1 basis-full" onClick={copier}>{copie === "ok" ? <Check className="size-4" /> : <Copy className="size-4" />}{copie === "ok" ? "Copié" : copie === "ko" ? "Copie refusée" : "Copier le chef de prévention"}</Button>
+          <Button className="flex-1 basis-full" onClick={copier}>{copie === "ok" ? <Coche /> : <Copy className="size-4" />}{copie === "ok" ? "Copié" : copie === "ko" ? "Copie refusée" : "Copier le chef de prévention"}</Button>
           <Button variant="outline" size="icon" className="flex-1" aria-label="Favori" aria-pressed={favori} onClick={() => basculer("favoris")}><Star className={favori ? "size-4 fill-current text-primary" : "size-4"} /></Button>
           <Button variant="outline" size="icon" className="flex-1" aria-label="Ajouter à une liste ou à un dossier" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}><ListPlus className="size-4" /></Button>
           <Button variant="outline" size="icon" className="flex-1" aria-label="Comparer à une autre infraction" title="Comparer" asChild><Link to={`/comparer/${d.natinf}`}><GitCompareArrows className="size-4" /></Link></Button>
@@ -161,6 +164,7 @@ function Fiche({ d, base, alertes }: { d: Infraction; base: Base; alertes: React
         </SourceOfficielle>
         <p className="no-print text-sm text-muted-foreground lg:hidden">Une erreur sur cette fiche ? <Link className="lien" to={`/compte?natinf=${d.natinf}`}>La signaler</Link></p>
       </div>
+      <PanneauArticle brut={d.repression} jour={jour} cle={article} fermer={() => setArticle("")} />
     </article>
   );
 }
@@ -168,7 +172,7 @@ function Fiche({ d, base, alertes }: { d: Infraction; base: Base; alertes: React
 const Chiffre = ({ valeur, nom }: { valeur: string; nom: string }) => <span className="flex items-baseline gap-2"><strong className="text-3xl font-bold tracking-tight tabular-nums sm:text-5xl">{valeur}</strong><span className="text-muted-foreground">{nom}</span></span>;
 
 /** Peine en gros : classe de la contravention, ou phrase unique relevée dans l'article officiel. Sinon, renvoi au texte. */
-function Sanction({ d, releve }: { d: Infraction; releve: ReturnType<typeof usePeine> }) {
+function Sanction({ d, releve, lire }: { d: Infraction; releve: ReturnType<typeof usePeine>; lire: (cle: string) => void }) {
   const bloc = "space-y-3 border-t border-border pt-5", note = "max-w-[70ch] text-sm leading-relaxed text-muted-foreground";
   if (d.nature === "contravention") {
     const { max, regle } = amendeContravention(d);
@@ -181,7 +185,7 @@ function Sanction({ d, releve }: { d: Infraction; releve: ReturnType<typeof useP
   return (
     <div className={bloc}>
       <p className="flex flex-wrap gap-x-8 gap-y-2">{p.duree && <Chiffre valeur={p.duree} nom={p.prison!.replace(/^.*?(d'emp|de p|de r|de d)/, "$1").replace(/ à perpétuité/, "")} />}{p.amende && <Chiffre valeur={p.amende} nom="d'amende" />}</p>
-      <p className={note}>Relevée dans <button type="button" className="lien -my-2 inline py-2" onClick={() => ouvrirArticle(p.cle)}>l'article {source?.numero}</button>, {source?.codeName.toLowerCase()} : « {p.phrase.length > 260 ? `… ${p.phrase.slice(p.phrase.search(/\S+ puni|\S+ passible/i))}` : p.phrase} »</p>
+      <p className={note}>Relevée dans <button type="button" className="lien -my-2 inline py-2" onClick={() => lire(p.cle)}>l'article {source?.numero}</button>, {source?.codeName.toLowerCase()} : « {p.phrase.length > 260 ? `… ${p.phrase.slice(p.phrase.search(/\S+ puni|\S+ passible/i))}` : p.phrase} »</p>
     </div>
   );
 }
@@ -190,12 +194,12 @@ function Sanction({ d, releve }: { d: Infraction; releve: ReturnType<typeof useP
 const articlesDePeine = (d: Infraction) => { const l = parseRefs(d.repression), propres = l.filter((a) => !REGLES_GENERALES.test(a.key)); return propres.length ? propres : l; };
 
 /** Vers le texte de la peine : les trois premiers articles de répression. Une peine relevée porte déjà son lien dans sa phrase. */
-function VersArticles({ d, releve }: { d: Infraction; releve: ReturnType<typeof usePeine> }) {
+function VersArticles({ d, releve, lire }: { d: Infraction; releve: ReturnType<typeof usePeine>; lire: (cle: string) => void }) {
   const l = articlesDePeine(d);
   if (!l.length || releve || (releve === undefined && d.nature !== "contravention" && d.nature !== "autre")) return null;
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
-      {l.slice(0, 3).map((a) => <Button key={a.key} variant="outline" size="sm" className="h-11" onClick={() => ouvrirArticle(a.key)}>Lire l'article {a.numero}<ArrowDown className="size-4" /></Button>)}
+      {l.slice(0, 3).map((a) => <Button key={a.key} variant="outline" size="sm" className="h-11" onClick={() => lire(a.key)}>Lire l'article {a.numero}<ArrowDown className="size-4" /></Button>)}
       {l.length > 3 && <span className="text-sm text-muted-foreground">et {l.length - 3} autre{l.length > 4 && "s"} dans « Réprimée par »</span>}
     </div>
   );

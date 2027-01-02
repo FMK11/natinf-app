@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
 import { Champ } from "@/components/formulaire";
+import { Coche } from "@/components/commun";
 import { Button } from "@/components/ui/button";
 import { dateFr, type Infraction } from "@/lib/data";
 import type { Redaction } from "@/lib/natinfo";
@@ -26,7 +27,7 @@ export function ChefDePrevention({ d, r, c, set, copier, etat }: { d: Infraction
     <section ref={boite} className="panneau overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
         <h2>Chef de prévention</h2>
-        <Button size="sm" className="no-print" onClick={copier}>{etat === "ok" ? <Check className="size-4" /> : <Copy className="size-4" />}{etat === "ok" ? "Copié" : etat === "ko" ? "Copie refusée" : "Copier"}</Button>
+        <Button size="sm" className="no-print" onClick={copier}>{etat === "ok" ? <Coche /> : <Copy className="size-4" />}{etat === "ok" ? "Copié" : etat === "ko" ? "Copie refusée" : "Copier"}</Button>
       </div>
       <p className="max-w-[80ch] whitespace-pre-line break-words px-5 py-5 leading-relaxed sm:px-6">
         {chefDePrevention(d, c, modeles).map((p, i) => p.champ

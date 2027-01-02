@@ -10,6 +10,9 @@ export function NatureLabel({ nature, classe }: { nature: Nature; classe: number
   return <span className="text-sm font-medium text-muted-foreground">{libelleNature(nature, classe)}</span>;
 }
 
+/** Coche qui se dessine, pour confirmer une copie. */
+export const Coche = () => <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4"><path d="M4 12.5l5 5L20 6.5" pathLength={1} strokeDasharray={1} className="motion-safe:animate-trace" /></svg>;
+
 /** Plaque NATINF : C1 à C4 vert, C5 ambre, D orange, K rouge. Le sigle est lu avec la nature en toutes lettres. */
 export function Cartouche({ n, nature, classe, grand }: { n: number; nature: Nature; classe: number; grand?: boolean }) {
   return <span className="cartouche shrink-0" data-teinte={teinte(nature, classe)} data-grand={grand || undefined}><abbr title={libelleNature(nature, classe)} className="no-underline">{sigle(nature, classe)}</abbr><span>{n}</span></span>;
@@ -118,7 +121,7 @@ function TexteDeLoi({ texte }: { texte: string }) {
 /** Bloc secondaire replié : le titre dit ce qu'il contient, `note` ce qu'on y trouvera. */
 export function Repli({ titre, detail, note, ouvert, className, children }: { titre: string; detail?: string; note?: ReactNode; ouvert?: boolean; className?: string; children: ReactNode }) {
   return (
-    <details open={ouvert} className={cn("panneau group/repli overflow-hidden", className)}>
+    <details open={ouvert} className={cn("panneau repli group/repli overflow-hidden", className)}>
       <summary className="flex min-h-14 list-none items-center gap-4 px-5 py-3 hover:bg-muted/60 focus-visible:-outline-offset-2 sm:px-6 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1"><h2>{titre}</h2>{detail && <span className="mt-1 block max-w-prose text-sm leading-normal text-muted-foreground">{detail}</span>}</span>
         {note && <span className="shrink-0 text-sm text-muted-foreground">{note}</span>}
@@ -139,19 +142,28 @@ export function ouvrirArticle(cle: string) {
   e.querySelector<HTMLElement>("summary, a")?.focus({ preventScroll: true });
 }
 
+const LienArticle = ({ a }: { a: ArticleTexte }) => <a href={a.url} target="_blank" rel="noreferrer" className="lien inline-flex items-center gap-1.5">Voir sur Légifrance<ExternalLink className="size-3.5" /></a>;
+/** Dates et texte officiel d'un article. */
+export function TexteArticle({ a }: { a: ArticleTexte & { ancien?: boolean } }) {
+  return <>
+    {a.texte?.texte && <>
+      <p className="text-muted-foreground">{a.ancien ? `Version en vigueur du ${dateFr(a.texte.debut)} au ${dateFr(a.texte.fin!)}` : `Version en vigueur depuis le ${dateFr(a.texte.debut)}`}{!a.ancien && (a.texte.next ?? a.texte.fin) && `, changement prévu le ${dateFr((a.texte.next ?? a.texte.fin)!)}`}</p>
+      <p className="max-w-prose whitespace-pre-line text-[0.9375rem] leading-relaxed"><TexteDeLoi texte={a.texte.texte} /></p>
+    </>}
+    <LienArticle a={a} />
+  </>;
+}
+
 /** `ancre` : cible d'`ouvrirArticle`, à poser sur une seule des listes d'articles de la page. */
 export function Article({ a, ancre }: { a: ArticleTexte & { ancien?: boolean }; ancre?: boolean }) {
   const id = ancre ? idArticle(a.key) : undefined;
-  const lien = <a href={a.url} target="_blank" rel="noreferrer" className="lien inline-flex items-center gap-1.5">Voir sur Légifrance<ExternalLink className="size-3.5" /></a>;
   const titre = <><strong className="font-semibold">Article {a.numero}</strong>{a.ancien && a.texte && <span className="etiquette mx-2" data-teinte="c5">Rédaction d'époque</span>} <span className="text-muted-foreground">{a.codeName}</span></>;
-  if (!a.texte?.texte) return <div id={id} className="scroll-mt-28 space-y-1 px-4 py-3 text-sm"><p>{titre}</p>{lien}</div>;
+  if (!a.texte?.texte) return <div id={id} className="scroll-mt-28 space-y-1 px-4 py-3 text-sm"><p>{titre}</p><LienArticle a={a} /></div>;
   return (
     <details id={id} className="group scroll-mt-28 text-sm">
       <summary className="flex min-h-14 list-none items-center justify-between gap-4 px-4 py-3 hover:bg-muted/60 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden"><span>{titre}</span><ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" /></summary>
       <div className="space-y-3 px-4 pb-5 pt-2 motion-safe:animate-entree">
-        <p className="text-muted-foreground">{a.ancien ? `Version en vigueur du ${dateFr(a.texte.debut)} au ${dateFr(a.texte.fin!)}` : `Version en vigueur depuis le ${dateFr(a.texte.debut)}`}{!a.ancien && (a.texte.next ?? a.texte.fin) && `, changement prévu le ${dateFr((a.texte.next ?? a.texte.fin)!)}`}</p>
-        <p className="max-w-prose whitespace-pre-line text-[0.9375rem] leading-relaxed"><TexteDeLoi texte={a.texte.texte} /></p>
-        {lien}
+        <TexteArticle a={a} />
       </div>
     </details>
   );
